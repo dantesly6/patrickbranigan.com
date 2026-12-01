@@ -1501,38 +1501,44 @@ const game = (() => {
     }
     if (e.code === 'Space' && active === 'playing' && playMode === 'arcade') { e.preventDefault(); takeOver(); }
   }, true);
-  function step() {
+  // the physics is tuned in 60ths of a second and stepped by real time, so a 120Hz screen plays at the same speed as a 60Hz one.
+  // PACE speeds the whole game up (1 = as tuned; 2 = how it ran on 120Hz screens before)
+  const PACE = 1;
+  let last = 0;
+  function step(now) {
+    const k = last ? Math.min(2, (now - last) / (1000 / 60)) * PACE : 1; last = now;
     if (active === 'playing') {
       if (!w || c.width === 0) { size(); if (w) reset(); }
       if (w) {
-        const X = w * .24, sp = w * .0042;
+        // u: the ball, the gates and their hit boxes grow on a tall screen, in step with the gap, so a big monitor isn't easier
+        const X = w * .24, sp = w * .0042 * k, u = Math.max(1, h / 900), G = h * .0006;
         if (mode === 'dead') { if (full) { if (!over.classList.contains('on') && performance.now() - deadAt > 450) showOver(); } else if (performance.now() - deadAt > 1500) { mode = 'auto'; reset(); } }
         else if (mode === 'ready') { const t = performance.now() / 260; y = h / 2 + Math.sin(t) * 7; vy = Math.cos(t) * .5; }
         else {
-          vy += h * .0006; y += vy;
+          y += vy * k + G * k * (k + 1) / 2; vy += G * k;   // the same arc as a 60th-second step, at any frame rate
           gates.forEach(t => { t.x -= sp; });
-          if (gates[0].x < -40) { const l = gates[gates.length - 1]; gates.shift(); gates.push({ x: l.x + SP(), gy: h * (.3 + Math.random() * .4) }); }
-          const next = gates.find(t => t.x + 24 > X);
+          if (gates[0].x < -40 * u) { const l = gates[gates.length - 1]; gates.shift(); gates.push({ x: l.x + SP(), gy: h * (.3 + Math.random() * .4) }); }
+          const next = gates.find(t => t.x + 24 * u > X);
           if (mode === 'auto' && next && y > next.gy + GAP() * .1 && vy > -1) flap();
           gates.forEach(t => {
             if (!t.passed && t.x + 24 < X) { t.passed = true; score++; if (mode === 'you' && score > best) { best = score; try { localStorage.setItem('pb-best', best); } catch (e) {} } }
-            if (mode === 'you' && Math.abs(X - t.x) < 24 && Math.abs(y - t.gy) > GAP() / 2 - 12) { mode = 'dead'; deadAt = performance.now(); }
+            if (mode === 'you' && Math.abs(X - t.x) < 24 * u && Math.abs(y - t.gy) > GAP() / 2 - 12 * u) { mode = 'dead'; deadAt = performance.now(); }
           });
-          if (y > h - 12 || y < 12) { if (mode === 'you') { mode = 'dead'; deadAt = performance.now(); } else { y = Math.max(12, Math.min(h - 12, y)); vy = 0; } }
+          if (y > h - 12 * u || y < 12 * u) { if (mode === 'you') { mode = 'dead'; deadAt = performance.now(); } else { y = Math.max(12 * u, Math.min(h - 12 * u, y)); vy = 0; } }
         }
         g.clearRect(0, 0, w, h);
         g.fillStyle = `rgba(${pc().r},.06)`; g.fillRect(0, 0, w, h);
         g.fillStyle = pc().i;
         gates.forEach(t => {
-          const r = 12;
-          g.beginPath(); g.roundRect(t.x - 20, -r, 40, t.gy - GAP() / 2 + r, r); g.fill();
-          g.beginPath(); g.roundRect(t.x - 20, t.gy + GAP() / 2, 40, h - t.gy - GAP() / 2 + r, r); g.fill();
+          const r = 12 * u;
+          g.beginPath(); g.roundRect(t.x - 20 * u, -r, 40 * u, t.gy - GAP() / 2 + r, r); g.fill();
+          g.beginPath(); g.roundRect(t.x - 20 * u, t.gy + GAP() / 2, 40 * u, h - t.gy - GAP() / 2 + r, r); g.fill();
         });
         const sq = Math.max(-.25, Math.min(.25, vy / h * 30));
         g.save(); g.translate(X, y); g.scale(1 - sq * .5, 1 + sq);
         g.fillStyle = mode === 'dead' ? `rgba(${pc().r},.35)` : '#fffdf8';
-        g.beginPath(); g.arc(0, 0, 14, 0, 6.283); g.fill();
-        g.lineWidth = 3; g.strokeStyle = pc().i; g.stroke();
+        g.beginPath(); g.arc(0, 0, 14 * u, 0, 6.283); g.fill();
+        g.lineWidth = 3 * u; g.strokeStyle = pc().i; g.stroke();
         g.restore();
         g.font = '500 15px General Sans, sans-serif'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = pc().b;
         const lbl = mode === 'auto' ? `Autopilot · ${score}` : mode === 'dead' ? `Down at ${score}` : mode === 'ready' ? 'Ready' : `You · ${score}`;
