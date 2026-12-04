@@ -398,6 +398,9 @@
   .sheet .body { margin-top: 40px; font-size: 20px; line-height: 1.6; }
   .sheet .body p + p { margin-top: 1.1em; }
   .sheet video.hero { display: block; max-width: 100%; max-height: 80vh; margin-left: auto; margin-right: auto; border-radius: 18px; }
+  /* a phone recording without its bezel sits on the hero card cropped to its screen: the notch is cut off the top (24 of 1172 rows) and the corners round past the black */
+  .sheet .hero.phonecard { display: flex; justify-content: center; }
+  .sheet .phonecard video { display: block; height: min(80vh, 1148px); max-width: 100%; aspect-ratio: 552 / 1148; object-fit: cover; object-position: 50% 100%; border-radius: 10% / 4.8%; }
   .sheet .fig { width: min(1000px, 100vw - 48px); margin: 48px 0 0 calc(50% - min(500px, 50vw - 24px)); }
   .sheet .fig > img, .sheet .fig > video { display: block; width: 100%; border-radius: 14px; }
   .sheet .fig img, .sheet img.hero { cursor: zoom-in; }
@@ -1005,8 +1008,9 @@ function openIt() {
     } else {
       const p = cur.p, chs = chapterList(p), hero = src ? src.getAttribute('src') : chs[0].src;
       const tag = (src, cls) => src.endsWith('.mp4') ? `<video${cls} src="${src}" muted loop playsinline autoplay preload="metadata"></video>` : `<img${cls} src="${src}" alt="" loading="lazy">`;
-      body.innerHTML = `${tag(hero, ' class="hero"')}<h2>${esc(p.project)}</h2><div class="meta">${esc(p.role)}</div><div class="body"><p>${esc(p.desc)}</p>${chs.filter(c => c.src !== hero).map(figHTML).join('')}</div>`;
-      const hv = body.querySelector('video.hero'); if (hv && src && src.tagName === 'VIDEO') hv.currentTime = src.currentTime;
+      const hc = chs.find(c => c.src === hero);
+      body.innerHTML = `${hc && hc.frame === 'phone' && hc.t === 'v' ? `<div class="hero phonecard" data-src="${hero}">${tag(hero, '')}</div>` : tag(hero, ' class="hero"')}<h2>${esc(p.project)}</h2><div class="meta">${esc(p.role)}</div><div class="body"><p>${esc(p.desc)}</p>${chs.filter(c => c.src !== hero).map(figHTML).join('')}</div>`;
+      const hv = body.querySelector('video.hero, .hero video'); if (hv && src && src.tagName === 'VIDEO') hv.currentTime = src.currentTime;
     }
     sheet.scrollTop = 0;
     sheet.classList.add('on');
@@ -1027,7 +1031,7 @@ function closeIt() {
   }
   const hero = body.querySelector('.hero');
   const target = active === 'built' ? document.querySelector('#screen .m.cur > img, #screen .m.cur > video') : null;
-  const same = hero && target && hero.getAttribute('src') === target.getAttribute('src') && sheet.scrollTop < 200;
+  const same = hero && target && (hero.getAttribute('src') || hero.dataset.src) === target.getAttribute('src') && sheet.scrollTop < 200;
   if (!same && hero) hero.style.viewTransitionName = 'none';
   vt(() => {
     sheet.classList.remove('on');
