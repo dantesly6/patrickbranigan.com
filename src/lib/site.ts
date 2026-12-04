@@ -23,7 +23,14 @@ export function page({ path, title, description, type = 'website', open, noscrip
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:url" content="${url}">`,
-    `<meta name="twitter:card" content="summary">`,
+    `<meta property="og:site_name" content="Patrick Branigan">`,
+    // the link preview: the Now page at rest (made by redesign/tools/og.cjs)
+    `<meta property="og:image" content="${SITE}/og.png">`,
+    `<meta property="og:image:width" content="2400">`,
+    `<meta property="og:image:height" content="1260">`,
+    `<meta property="og:image:alt" content="Patrick Branigan, in soft letters">`,
+    `<meta name="twitter:card" content="summary_large_image">`,
+    `<meta name="twitter:image" content="${SITE}/og.png">`,
     open ? `<script>window.OPEN_ENTRY = ${json(open)};</script>` : '',
   ].filter(Boolean).join('\n');
   let html = SRC;
