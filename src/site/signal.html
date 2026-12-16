@@ -1455,12 +1455,16 @@ const field = (() => {
 const game = (() => {
   const c = $('game'), g = c.getContext('2d');
   let w, h, y, vy, gates, score = 0, best = 0, mode = 'auto', deadAt = 0;
-  try { best = +localStorage.getItem('pb-best') || 0; } catch (e) {}
+  // ?arcade=<name> swaps in a prototype world from public/arcade/<name>.js (round arcade-1): its own world, hero, crash,
+  // sound and best (pb-best-<name>); the shell (takeover, ready card, Again/Back, autopilot, stepping) stays. Without it nothing here changes.
+  let ARC = (a => ['lumen', 'burner', 'pulse', 'folded', 'generations'].includes(a) ? a : null)(new URLSearchParams(location.search).get('arcade')), world = null, dpr = 1;
+  const BKEY = ARC ? 'pb-best-' + ARC : 'pb-best';
+  try { best = +localStorage.getItem(BKEY) || 0; } catch (e) {}
   const GAP = () => h * .32, SP = () => Math.max(240, w * .34);
-  function size() { const r = c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); w = r.width; h = r.height; if (!w) return; c.width = w * d; c.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); }
+  function size() { const r = c.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); w = r.width; h = r.height; if (!w) return; c.width = w * d; c.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); dpr = d; if (world) world.size(w, h, d); }
   // lead: the gates start just off the right edge, so a new run opens on an empty field
-  function reset(lead) { y = h / 2; vy = 0; score = 0; gates = []; const x0 = lead ? w + 40 : w * .7; for (let i = 0; i < 4; i++) gates.push({ x: x0 + i * SP(), gy: h * (.3 + Math.random() * .4) }); }
-  const flap = () => { vy = -h * .0115; };
+  function reset(lead) { if (ARC) { score = 0; if (world) world.reset(!!lead); return; } y = h / 2; vy = 0; score = 0; gates = []; const x0 = lead ? w + 40 : w * .7; for (let i = 0; i < 4; i++) gates.push({ x: x0 + i * SP(), gy: h * (.3 + Math.random() * .4) }); }
+  const flap = () => { if (world) return world.flap(); vy = -h * .0115; };
   const box = c.parentElement, over = $('gover'), tapUI = matchMedia('(hover: none)').matches;
   let full = false, readyAt = 0;
   $('ghow').textContent = tapUI ? 'Fly through the gaps by tapping.' : 'Fly through the gaps by clicking or tapping Space.';
@@ -1481,11 +1485,11 @@ const game = (() => {
   }
   function start() { if (performance.now() - readyAt < 350) return; box.classList.remove('ready'); mode = 'you'; score = 0; flap(); }
   function takeOver() {
-    if (!full) { setFull(true); ready(); return; }
+    if (!full) { setFull(true); ready(); if (world) world.audio(true); return; }
     if (mode === 'dead') return;          // after a crash, only the buttons restart: no accidental retries
     if (mode === 'ready') start(); else if (mode === 'you') flap(); else ready();
   }
-  function exit() { over.classList.remove('on'); box.classList.remove('ready'); setFull(false); mode = 'auto'; reset(); }
+  function exit() { over.classList.remove('on'); box.classList.remove('ready'); setFull(false); mode = 'auto'; reset(); if (world) world.audio(false); }
   function showOver() {
     $('gscore').textContent = `Down at ${score}.`;
     $('gbest').textContent = score && score >= best ? 'New best.' : `Your best is ${best}.`;
@@ -1500,6 +1504,7 @@ const game = (() => {
     if (full) {
       e.stopImmediatePropagation();
       if (e.key === 'Escape') exit();
+      else if (world && (e.key === 'm' || e.key === 'M')) muteBtn.click();
       else if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (mode === 'dead') { if (over.classList.contains('on')) ready(); } else takeOver(); }
       return;
     }
@@ -1513,7 +1518,8 @@ const game = (() => {
     const k = last ? Math.min(2, (now - last) / (1000 / 60)) * PACE : 1; last = now;
     if (active === 'playing') {
       if (!w || c.width === 0) { size(); if (w) reset(); }
-      if (w) {
+      if (w && ARC) { if (world) run(k); }
+      else if (w) {
         // u: the ball, the gates and their hit boxes grow on a tall screen, in step with the gap, so a big monitor isn't easier
         const X = w * .24, sp = w * .0042 * k, u = Math.max(1, h / 900), G = h * .0006;
         if (mode === 'dead') { if (full) { if (!over.classList.contains('on') && performance.now() - deadAt > 450) showOver(); } else if (performance.now() - deadAt > 1500) { mode = 'auto'; reset(); } }
@@ -1525,7 +1531,7 @@ const game = (() => {
           const next = gates.find(t => t.x + 24 * u > X);
           if (mode === 'auto' && next && y > next.gy + GAP() * .1 && vy > -1) flap();
           gates.forEach(t => {
-            if (!t.passed && t.x + 24 < X) { t.passed = true; score++; if (mode === 'you' && score > best) { best = score; try { localStorage.setItem('pb-best', best); } catch (e) {} } }
+            if (!t.passed && t.x + 24 < X) { t.passed = true; score++; if (mode === 'you' && score > best) { best = score; try { localStorage.setItem(BKEY, best); } catch (e) {} } }
             if (mode === 'you' && Math.abs(X - t.x) < 24 * u && Math.abs(y - t.gy) > GAP() / 2 - 12 * u) { mode = 'dead'; deadAt = performance.now(); }
           });
           if (y > h - 12 * u || y < 12 * u) { if (mode === 'you') { mode = 'dead'; deadAt = performance.now(); } else { y = Math.max(12 * u, Math.min(h - 12 * u, y)); vy = 0; } }
@@ -1550,6 +1556,42 @@ const game = (() => {
       }
     }
     requestAnimationFrame(step);
+  }
+  // a prototype world: it moves, collides and draws itself; the shell keeps the modes, the score and the cards
+  function run(k) {
+    const now = performance.now();
+    if (mode === 'dead') { if (full) { if (!over.classList.contains('on') && now - deadAt > world.overAfter) showOver(); } else if (now - deadAt > 1500) { mode = 'auto'; reset(); } }
+    if (mode === 'auto' && world.auto()) world.flap(true);
+    const ev = world.step(k, mode) || {};
+    if (ev.pass) { score += ev.pass; if (mode === 'you' && score > best) { best = score; try { localStorage.setItem(BKEY, best); } catch (e) {} } }
+    if (ev.hit && mode === 'you') { mode = 'dead'; deadAt = now; world.crash(); }
+    world.draw(mode, score, best);
+  }
+  let muteBtn = null;
+  if (ARC) {
+    const st = document.createElement('style');
+    st.textContent = `.gamebox.world .gready, .gamebox.world .gover { color: var(--wi); }
+      .gamebox.world .gready small, .gamebox.world .gsub { color: var(--wi); opacity: .72; }
+      .gamebox.world .gover.on { background: var(--wo); }
+      .gamebox.world .gready button, .gamebox.world .gbtns button, .gamebox.world .gexit, .gamebox.world .gmute { background: var(--wb); color: var(--wbi); }
+      .gamebox.world .gbtns button + button { background: var(--wb2); color: var(--wi); }
+      .gmute { position: absolute; z-index: 3; top: max(18px, env(safe-area-inset-top)); right: 86px; width: 40px; height: 37px; border-radius: 14px; display: none; place-items: center; }
+      .gamebox.full .gmute { display: grid; }
+      .gmute svg { width: 18px; height: 18px; } .gmute .x { display: none; } .gmute.off .x { display: inline; } .gmute.off .w { display: none; }`;
+    document.head.appendChild(st);
+    muteBtn = document.createElement('button'); muteBtn.className = 'gmute'; muteBtn.type = 'button'; muteBtn.setAttribute('aria-label', 'Sound');
+    muteBtn.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor"/><path class="w" d="M13 7.2a4 4 0 0 1 0 5.6M15.4 5a7 7 0 0 1 0 10"/><path class="x" d="M13.5 7.5l5 5m0-5-5 5"/></svg>';
+    box.appendChild(muteBtn);
+    muteBtn.onclick = () => { if (!world) return; const off = !muteBtn.classList.contains('off'); muteBtn.classList.toggle('off', off); muteBtn.setAttribute('aria-pressed', off); world.mute(off); };
+    import(`/arcade/${ARC}.js`).then(m => {
+      world = m.default({ canvas: c, ctx: g, reduced, tapUI, get glyphs() { return GLYPHS; }, get writing() { return WRITING; } });
+      const u = world.ui; box.classList.add('world');
+      [['--wi', u.ink], ['--wo', u.over], ['--wb', u.btn], ['--wbi', u.btnInk], ['--wb2', u.btn2]].forEach(([n, v]) => box.style.setProperty(n, v));
+      muteBtn.classList.toggle('off', !!world.muted);
+      if (w) { world.size(w, h, dpr); reset(mode === 'ready'); }
+      if (full) world.audio(true);
+      window.arcade = { world, get mode() { return mode; }, get score() { return score; } };   // test hook
+    }).catch(e => { console.warn('arcade', e); ARC = null; if (w) reset(); });
   }
   new ResizeObserver(() => { size(); if (w) reset(mode === 'ready'); }).observe(c);
   requestAnimationFrame(step);
