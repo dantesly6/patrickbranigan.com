@@ -6,6 +6,11 @@ Written 2026-11-24.
 
 Undo: Cloudflare Pages > patrickbranigan-com > Deployments > roll back to the deployment before 8ac514e, then `git revert -m 1 8ac514e` on `main`.
 
+After launch:
+- The failing "Workers Builds: portfolio" GitHub check came from a separate Cloudflare Workers project's Git integration. Patrick disconnected it (2026-11-25); it no longer appears on commits (checked on bfad6f8).
+- The newsletter signup was verified end to end on the live site (2026-12-04): one real signup, Beehiiv accepted it.
+- Later changes and how they ship: `HANDOFF.md`, sections 6 and 8.
+
 ### How it got there
 
 Patrick: "do whatever is going to make my site exactly like what we've arrived at with this redesign prototype. Do it in the most efficient way."
