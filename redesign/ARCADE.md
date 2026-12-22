@@ -73,7 +73,7 @@ Patrick liked Generations' idea of the world transforming as you play. Research:
 **The game.** One continuous flight that changes around you mid-run:
 - **Seam:** a moving edge sweeps across the screen, and past it is already the next world.
 - **Metamorph:** at each seam the hero changes form, and the tap handles differently.
-- **Era Lens:** the graphics sharpen continuously over the run, from four-colour 8-bit to lit HD.
+- **Era Lens:** a world can be drawn in an older graphics era, from four-colour 8-bit up to lit HD. (Until 2026-12-22 this ran the length of a run; see Endless.)
 
 The prototypes stop being rival concepts and become content. Generations becomes the jetpack world, Lumen the deep, Burner the sky and Folded the paper world. Pulse's sequencer becomes the music engine.
 
@@ -93,66 +93,71 @@ Anything variable-ratio, paid, expiring or streak-based is out (see the house ru
 
 So optimise for spread and the Pressing Pause tie, not for ad inventory. The sponsor plumbing is built now because it's cheap; nothing is sold before about 10k daily players.
 
-### Iteration 2: the Flight slice
+### Endless (Patrick, 2026-12-22)
 
-Goal: beat the biggest risk first. The world, the hero and the look change mid-flight while every crash still reads as the player's fault. Breadth waits until that feels right.
+"Kept transforming endlessly instead of limiting to 5 worlds": hundreds of worlds, each with its own character, at high fidelity. This replaces the three-worlds-then-cycle plan. The five prototypes become the first five worlds and the source of the movement rigs.
 
-1. **Deterministic core.**
-   - A fixed-timestep simulation at 120 Hz, separate from rendering, with a seeded RNG.
-   - A run is its seed plus tap ticks, so it replays exactly.
-   - The playfield is in height units, so phone and desktop fly the same course. Lookahead is capped so wide screens gain nothing.
-   - Daily Route, Ghost Link, the autopilot and the sponsor test all depend on this. Retrofitting it later means a rewrite.
-2. **Three worlds, then cycling.** Jetpack (the baseline physics), then deep (the jelly pulses against drag), then sky (the balloon's lift arrives late). Fixed rules:
-   - Seams fall only in two-gap breathers.
-   - Collision shapes never change mid-crossing.
-   - Physics blend over three gaps.
-   - Tap-to-crash stays at 1.7 s ± 0.2 in every form.
-3. **Era Lens over the run.** 8-bit at the start, sharpening continuously to lit HD by about 40 gaps. Gaps keep a contrast floor.
-4. **Renderer.**
-   - Each world draws in Canvas 2D to its own layer.
-   - A small WebGL2 compositor does the seam mask, the era lens (pixel scale, palette, dither) and bloom in one shader. No library.
-   - Without WebGL2, fall back to Canvas with a hard cut.
-   - Today's Generations quantises with `getImageData` every frame, which won't hold at HD.
-5. **Music.** One sequencer. Each world has its own instruments, crossfaded on the beat at the seam.
-6. **Autopilot by search.** Because the sim is deterministic, the demo pilot tries tap and no-tap a few frames ahead. That works for every form with no per-form code.
-7. **Plumbing for later, all no-ops now:**
-   - a host adapter covering storage, share, links, audio unlock and a capability map per build (only `site` for now)
-   - worlds as data, with context tags
-   - a `SponsorSlot` interface with only the House provider
-   - a test that runs with sponsors on and off produce identical replay hashes
-8. **Playtest readout.** `&debug=1` shows deaths per gap, locally, with no network. Pass bar: deaths at seams are no higher than anywhere else.
+**How it never ends**
+- A world lasts 10 gaps plus a two-gap breather. At today's speeds that is about 16 s on desktop and 29 s on a phone.
+- 200 worlds is about 55-95 minutes of unbroken flight with no repeats. After that, worlds return with different light, weather, palette and hero.
+- **Every retry starts in the next world.** Most runs end inside the first world or two, so without this almost nobody would see world 3. The score goes back to zero; the journey doesn't. The next world is always shown before you fly, so this is not a random reward. `&stay=1` retries the same world, to compare in playtests.
+- The order is shuffled once per player from a seed, with no repeats until all are seen. Daily Route uses one shared order and still ends, which keeps the stopping cue.
 
-Out until later: Fork, Daily Route and the share line, the paper world, Relay, Postcard, The Edition, generated art and any ads. No fal spend.
+**A world is data, not code**
+- One world sheet: place, art tradition, light, palette, one signature thing that moves, hero, movement rig, obstacle family, instrument set, context tags.
+- One art pack: 5-6 painted layers with depth, one hero mesh.
+- Budget: 1 MB and at most 2 files per world. CrazyGames caps a game at 250 MB and 1,500 files, so 200 worlds fit. The first load stays under 20 MB, its limit for mobile homepage placement.
+- The next world loads during the current one. If it isn't ready, the seam waits for the next breather.
+- Past about 20 worlds, art moves out of the site repo to Cloudflare R2.
 
-It goes behind `?arcade=flight`. Avoid "journey", the name of thatgamecompany's game. The prototypes stay as a fallback, and the default arcade is untouched.
+**Heroes: hundreds of characters, about six rigs.** A rig is a movement family: thrust (jetpack), pulse (jellyfish), late lift (balloon), glide (paper plane), plus two new ones. Each hero is a new character on a known rig, so skill carries over and nobody relearns the controls 200 times.
+
+**Originality rule**
+- Borrow qualities (light, shape, palette, material, mood), never a specific game's look, characters or places.
+- Every sheet mixes at least three sources, one of them from outside games (a real place, a craft, a painting tradition).
+- No game titles in prompts, and no game's concept art as an input image.
+- Name-that-game check: if someone who plays a lot names one game on sight, the world is reworked.
+- Real games' worlds come in as Guest Worlds, with the studio's permission and its own art.
+
+**The trap is sameness.** Hundreds of generated worlds blur together unless each has one thing you'd describe to a friend. No sheet is approved without its signature moving thing. Curate; don't generate every combination.
+
+**Cost.** About $1 of fal per world at the December list prices, with rerolls (images about $0.45, hero mesh about $0.20, sound about $0.10, the rest slack), so about $200 for 200. The real cost is Patrick's review time: at 10 minutes a world, 200 worlds is 33 hours. So ship in batches and let the library grow.
+
+**Astra** (OpenAI's GPT-6.3 Astra, released 2026-12-11). Its demos are 3D scenes built in code and Blender. One playable browser demo was reported at 28 MB for a single level, so a world built that way can't simply be repeated 200 times inside the budget. Try it on one world in the slice, from the same sheet, and compare look, size and phone frame rate. OpenAI's own write-up uses the order we want: approve concept images first, then build to match them.
+
+### Iteration 2: the endless slice
+
+Goal: answer two questions. Does a mid-flight change still feel fair? Can the pipeline make a gorgeous, distinct world again and again?
+
+1. **Deterministic core.** Fixed 120 Hz simulation, separate from rendering, seeded RNG. A run is its seed plus tap ticks and replays exactly. The playfield is in height units; lookahead is capped so wide screens gain nothing.
+2. **World stream.** Loads world sheets, runs seams, preloads one ahead, frees the one behind. Rules: seams only in breathers, collision shapes never change mid-crossing, physics blend over three gaps, tap-to-crash 1.7 s ± 0.2 on every rig.
+3. **Renderer.** Three.js on WebGL2, loaded only on takeover. Painted layers sit at real depths and are lit in real time; the hero is a lit 3D mesh, which avoids AI's frame-to-frame character drift. This replaces the no-library Canvas compositor, because worlds are now art packs rather than drawing code.
+4. **Era Lens** becomes a look some worlds use (a pixel world, a pre-rendered world), not the spine of a run. High fidelity starts in the first second.
+5. **Six worlds.** Three finished to the target quality in clearly different styles, three code-drawn from the prototypes so the stream has length. One of the finished three is the Astra trial if Patrick wants it.
+6. **Music.** One sequencer with shared instrument sets, crossfaded on the beat at the seam.
+7. **Autopilot by search**, using the deterministic simulation.
+8. **Plumbing:** host adapter with a capability map per build, context tags, a `SponsorSlot` with only the House provider, and a test that sponsors on and off give identical replay hashes.
+9. **Playtest readout.** `&debug=1` shows deaths per gap, locally. Pass bar: deaths at seams are no higher than anywhere else.
+
+Behind `?arcade=flight`. The prototypes and the default arcade are untouched. Steps 1, 2 and 7-9 need no art; the finished worlds need fal credits.
 
 ### After the slice
 
-- **Iteration 3, the ritual:**
-  - Fork
-  - Daily Route: a UTC-date seed, Post, the landing and a spoiler-free share line
-  - the paper world with The Edition
-  - Relay
-  - house formats on the site: the Edition masthead and the Shelf
-- **Iteration 4, fidelity:**
-  - a fal asset pass per world, using commercial-licence models only
-  - an asset ledger recording the file, model, licence, prompt and seed
-  - Postcard
-  - a name
-- **Then distribution, decided on data:**
-  - CrazyGames Basic Launch first (no ads, no exclusivity), to see how strangers take it
-  - Poki only after asking whether hosting on patrickbranigan.com breaks its web exclusivity
-  - a paid app only if people keep coming back
+- **Iteration 3:** Daily Route and the share line, Fork, Relay, The Edition, newsletter signup, and the library to about 25 worlds. This is the version to launch on the site.
+- **Iteration 4:** Postcard, a name, its own repo and address, batches toward 100 and then 200 worlds, the first Guest World swaps.
+- **Then portals.** CrazyGames first. Poki's standard deal asks for exclusivity on the open web, five years by default, which would take the game off this site; pass unless they offer a one-time non-exclusive licence.
 
 ### Decide before it leaves the site (not now)
 
 - **Name:** original and trademark-searched, with no "Flappy" and no "Journey".
-- **Repo:** the site repo is public, so the game can be cloned. When it graduates, it moves to its own repo (private if wanted) and the site embeds the build.
-- **Audience:** if kids are a target, keep the no-data design and the capability map, so kid builds compile links and sponsors out.
+- **Repo:** this one is public, so the game can be cloned. When it graduates, it moves to its own repo and the site embeds the build.
+- **Audience:** if kids are a target, keep the no-data design, and have kid builds compile links and sponsors out.
+- **Licences:** a ledger for every asset (file, model, licence, prompt, seed), commercial-licence models only.
 
 ### Build brief (fresh session)
 
-1. Read `CLAUDE.md`, HANDOFF sections 6 and 8, this section, and ARCADE-MECHANICS sections 2-3. From ARCADE-ADS, read only section 5.
-2. Work on `redesign/signal`. Back up `signal.html`, then add `flight` to the loader's allow-list (`ARC`, about line 1460). The loader imports `/arcade/<name>.js`, so the entry is `public/arcade/flight.js`, with its modules in `public/arcade/flight/`. Port drawing code from lumen, burner and generations, and reuse `kit.js`.
-3. Build items 1-8. Check at 60, 120 and 144 Hz, at 390×664 with touch and at 1440×900, with no page errors. The same seed and taps must give the same replay hash at every refresh rate.
-4. Commit and push, log it in HANDOFF section 8 with its undo, and send Patrick the link.
+1. Read `CLAUDE.md`, HANDOFF sections 6 and 8, this file from "Direction: Flight" down, ARCADE-MECHANICS sections 2-3, and ARCADE-ADS section 5.
+2. Work on `redesign/signal`. Back up `signal.html`, then add `flight` to the loader's allow-list (`ARC`, about line 1460). The entry is `public/arcade/flight.js`, with modules in `public/arcade/flight/` and worlds in `public/arcade/flight/worlds/<name>/`.
+3. Build steps 1, 2 and 7-9 first with code-drawn worlds, and let Patrick feel the seam and the retry-into-the-next-world rule. Then the three finished worlds: sheet, concept images, Patrick picks, layers and hero.
+4. Check at 60, 120 and 144 Hz, at 390×664 with touch and at 1440×900, with no page errors. The same seed and taps must give the same replay hash at every refresh rate.
+5. Commit and push, log it in HANDOFF section 8 with its undo, and send Patrick the link.
