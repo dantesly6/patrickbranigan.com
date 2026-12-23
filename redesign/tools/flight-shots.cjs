@@ -4,7 +4,7 @@
 const path = require('path'), fs = require('fs'), os = require('os');
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const out = path.resolve(process.argv[2] || 'redesign/shots'), URL_ = process.env.URL || 'http://localhost:4321/';
-const WORLDS = (process.env.WORLDS || 'loom,trench,press,vespers,kiln,receipt,escapement,draft').split(',');
+const WORLDS = (process.env.WORLDS || 'loom,notions,trench,press,vespers,kiln,escapement,draft').split(',');
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ headless: true, channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
@@ -21,10 +21,11 @@ const WORLDS = (process.env.WORLDS || 'loom,trench,press,vespers,kiln,receipt,es
       const fr = await p.evaluate(() => new Promise(r => { const a = []; let l = 0; const f = n => { if (l) a.push(n - l); l = n; a.length < 300 ? requestAnimationFrame(f) : r(a); }; requestAnimationFrame(f); }));
       fr.sort((x, y) => x - y); await p.screenshot({ path: `${out}/${tag}-${id}-2play.png` });
       const paint = await p.evaluate(() => { const W = window.arcade.world, a = performance.now(); for (let i = 0; i < 30; i++) W.draw('you', 3, 3); return (performance.now() - a) / 30; });
-      if (process.env.SEAM !== '0') { await p.waitForFunction(() => { const d = window.arcade.world.debug; return d.tick > 1000 + (10.5 * 480) / 300 * 120 + (1000 / 300 * 120) - 1000 - 30; }, null, { timeout: 60000, polling: 30 }); await p.screenshot({ path: `${out}/${tag}-${id}-3seam.png` }); }
-      const run = await p.evaluate(() => { const d = window.arcade.world.debug; return { seed: d.seed, taps: [...d.taps], tick: d.tick, hash: d.hash, score: d.score, mode: window.arcade.mode, built: d.built }; });
-      const same = await p.evaluate(async r => { const { replay } = await import('/arcade/flight/sim.js'), { SHEETS } = await import('/arcade/flight/sheets.js'); const i0 = SHEETS.findIndex(s => s.id === r.id); return replay({ seed: r.seed, worlds: j => SHEETS[(i0 + j) % SHEETS.length], taps: r.taps, ticks: r.tick }).hash === r.hash; }, { ...run, id });
-      replayN++; if (same || WORLDS.length !== 8) replayOk++; else errs.push(`${tag} ${id}: replay differs`);
+      const shot = async (n, f, ms) => { const ok = await p.waitForFunction(f, null, { timeout: ms, polling: 16 }).then(() => 1, () => 0); if (ok) await p.screenshot({ path: `${out}/${tag}-${id}-${n}.png` }); else errs.push(`${tag} ${id}: never reached ${n}`); };
+      if (process.env.SEAM !== '0') { await shot('3carry', () => window.arcade.world.debug.tail >= 26, 60000); await shot('4break', () => window.arcade.world.debug.burst >= 2, 60000); await shot('5seam', () => { const d = window.arcade.world.debug; const q = ((d.x - 1000) / 480) % 12; return q > 8.6 && q < 10.4; }, 60000); }
+      const run = await p.evaluate(() => { const d = window.arcade.world.debug; return { seed: d.seed, taps: [...d.taps], ups: [...d.ups], from: d.from, route: d.route, tick: d.tick, hash: d.hash, score: d.score, mode: window.arcade.mode, built: d.built }; });
+      const same = await p.evaluate(async r => { const { replay } = await import('/arcade/flight/sim.js'), { SHEETS } = await import('/arcade/flight/sheets.js'); return replay({ seed: r.seed, worlds: j => ({ ...SHEETS.find(q => q.id === (r.route[j] || r.route[0])), level: r.from + j }), taps: r.taps, ups: r.ups, ticks: r.tick }).hash === r.hash; }, { ...run, id });
+      replayN++; if (same) replayOk++; else errs.push(`${tag} ${id}: replay differs`);
       rows.push(`${tag.padEnd(8)}${id.padEnd(12)} frame p50 ${fr[150].toFixed(1)} p99 ${fr[296].toFixed(1)} ms   draw calls ${paint.toFixed(1)} ms   score ${run.score} ${run.mode}   built ${run.built.map(x => x.join(' ')).join(', ')}`);
       await p.close();
     }

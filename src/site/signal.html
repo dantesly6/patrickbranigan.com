@@ -1489,6 +1489,7 @@ const game = (() => {
   function ready() {
     over.classList.remove('on'); mode = 'ready'; readyAt = performance.now(); reset(true);
     $('grbest').textContent = best ? `Your best: ${best} ${best === 1 ? 'gap' : 'gaps'}` : '';
+    if (world && world.card) world.card($('ghow'), $('grbest'), tapUI);
     box.classList.add('ready');
   }
   function start() { if (performance.now() - readyAt < 350) return; box.classList.remove('ready'); mode = 'you'; score = 0; flap(); }
@@ -1501,6 +1502,7 @@ const game = (() => {
   function showOver() {
     $('gscore').textContent = `Down at ${score}.`;
     $('gbest').textContent = score && score >= best ? 'New best.' : `Your best is ${best}.`;
+    if (world && world.over) world.over($('gscore'), $('gbest'), score, best);
     over.classList.add('on');
   }
   // a finger landing on the small arcade might be a scroll, so touch takes over on a tap instead
@@ -1511,6 +1513,7 @@ const game = (() => {
   addEventListener('keydown', e => {
     if (full) {
       e.stopImmediatePropagation();
+      if (world && e.repeat) { e.preventDefault(); return; }   // holding a key is a hold, not a row of taps
       if (e.key === 'Escape') exit();
       else if (world && (e.key === 'm' || e.key === 'M')) muteBtn.click();
       else if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (mode === 'dead') { if (over.classList.contains('on')) ready(); } else takeOver(); }
@@ -1579,17 +1582,20 @@ const game = (() => {
   if (ARC) {
     const st = document.createElement('style');
     st.textContent = `.gamebox.world .gready, .gamebox.world .gover { color: var(--wi); }
-      .gamebox.world .gready small, .gamebox.world .gsub { color: var(--wi); opacity: .72; }
+      .gamebox.world .gready small, .gamebox.world .gsub { color: var(--wi); }
+      .gamebox.world .gready p, .gamebox.world .gready small { background: var(--wc); border-radius: 16px; padding: 10px 16px; max-width: 32ch; } .gamebox.world .gready small { max-width: none; padding: 6px 14px; }
       .gamebox.world .gover.on { background: var(--wo); }
       .gamebox.world .gready button, .gamebox.world .gbtns button, .gamebox.world .gexit, .gamebox.world .gmute { background: var(--wb); color: var(--wbi); }
       .gamebox.world .gbtns button + button { background: var(--wb2); color: var(--wi); }
       .gmute { position: absolute; z-index: 3; top: max(18px, env(safe-area-inset-top)); right: 86px; width: 40px; height: 37px; border-radius: 14px; display: none; place-items: center; }
       .gamebox.full .gmute { display: grid; }
+      .gamebox.full { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
       .gmute svg { width: 18px; height: 18px; } .gmute .x { display: none; } .gmute.off .x { display: inline; } .gmute.off .w { display: none; }`;
     document.head.appendChild(st);
     muteBtn = document.createElement('button'); muteBtn.className = 'gmute'; muteBtn.type = 'button'; muteBtn.setAttribute('aria-label', 'Sound');
     muteBtn.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v4h3l4 3.5v-11L6 8z" fill="currentColor"/><path class="w" d="M13 7.2a4 4 0 0 1 0 5.6M15.4 5a7 7 0 0 1 0 10"/><path class="x" d="M13.5 7.5l5 5m0-5-5 5"/></svg>';
     box.appendChild(muteBtn);
+    box.addEventListener('contextmenu', e => { if (full) e.preventDefault(); });   // a long press is a hold, not a menu
     muteBtn.onclick = () => { if (!world) return; const off = !muteBtn.classList.contains('off'); muteBtn.classList.toggle('off', off); muteBtn.setAttribute('aria-pressed', off); world.mute(off); };
     import(`/arcade/${ARC}.js`).then(m => {
       world = m.default({ canvas: c, ctx: g, reduced, tapUI, get glyphs() { return GLYPHS; }, get writing() { return WRITING; } });

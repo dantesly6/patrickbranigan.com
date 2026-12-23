@@ -31,13 +31,25 @@ They don't share a style, or a level of realism. Each one made a single hard rul
 | World | Law | Sign | Twist | Hero, rig | Sources |
 |---|---|---|---|---|---|
 | Loom | Everything is woven | Threads part around you | | Cloth moth, glide | Andean and Amish textiles, weaving drafts |
+| Notions | Black dots, white paper, one red thread | It stitches the city as it goes | The walls are something to land on | Loose button, hop | Haberdashery drawers, engraved catalogues |
 | Trench | Light is the only material | Something enormous swims past | You see the openings, not the walls | Lantern jelly, pulse | Deep-sea footage, theatre lighting |
 | Press | Three inks and the paper | A tap knocks the inks out of register | | Bee, hop | Risograph prints, seed packets |
 | Vespers | Every shape is a pane of glass | The sun walks behind the window | You float up; a tap pushes you down | Glass bubble, drift | Rose windows, soap films |
 | Kiln | Everything is wet clay | The glaze is still running | | Steam kettle, late lift | Studio pottery, wood kilns |
-| Receipt | Black dots on thermal paper | The paper prints as you fly | | Shirt button, hop | Till receipts, barcodes |
 | Escapement | Nothing moves except on the tick | Openings step with the clock | The walls keep time, not you | Wind-up beetle, thrust | Watch movements, guilloché enamel |
 | Draft | Pencil until you pass | The city builds itself behind you | Colour comes after you, not before | Drafting pencil, thrust | Architects' drawings, zellige tile |
+
+Notions replaced Receipt on 2026-12-23: Patrick's favourite look, but not the money theme.
+
+## The rule of play
+
+From round 3, a world also needs one rule of play that only it has, stated in under eight words and taught by the course itself. Fun lasts as long as there's something left to learn, so a new look with the same handling isn't a new world.
+
+| World | Rule of play |
+|---|---|
+| Loom | Lamps pull you in |
+| Notions | You can land, bounce and roll |
+| Trench, Press, Vespers, Kiln, Escapement, Draft | None yet (Escapement's gaps already move on the tick) |
 
 ## Next candidates
 

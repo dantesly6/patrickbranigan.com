@@ -137,10 +137,30 @@ Goal: answer two questions. Does a mid-flight change still feel fair? Can the pi
 
 Behind `?arcade=flight`. The prototypes and the default arcade are untouched. Steps 1, 2 and 7-9 need no art; the finished worlds need fal credits.
 
+### Round 3: a reason to go again (Patrick, 2026-12-23)
+
+**His notes on the slice.** The one-bit button world is his favourite, but not the money theme. The moth fits its movement best. The fun fades the more he plays: tension and release, but "no rewarding feedback loop" and "no reason to keep playing". He pointed at Raph Koster's *A Theory of Fun*.
+
+**Why it faded.** Koster's argument is that fun is the mind learning a pattern, and it stops once the pattern is learned. The slice had one pattern in eight costumes: get through the gap. There was one way to succeed at each gap, nothing to decide between gaps, and a crash moved you on, so you never got to learn a world.
+
+**The loop now: catch, carry, break.**
+- Pieces hang along the course, the best of them close to a wall. What you catch trails behind you. Eight make a wall's worth, up to five walls.
+- Hold the button to let go: you fly straight and break the walls you meet, worth 1, 4, 9, 16 and 25. A break ends in open space, never in front of a wall.
+- Crash and what you carried is gone. So there's always a choice: spend it, or carry more.
+- Every reward is earned and the same every time. Nothing is drawn by chance.
+
+**Each world gets its own rule of play**, so a new world is something to learn, not a new coat. Loom: lamps pull the moth. Notions: the button can land, bounce and roll. The other six have none yet.
+
+**You stay in a world until you cross it.** Crossing is what opens the next one. Three goals a world, kept: cross it, break five walls at once, catch 30 in a row.
+
+**Measured with simulated players** (`tools/flight-tune.mjs`, 24 runs each; a guide, not proof of fun). A good player's median score in Notions is 24 never spending, 26 spending at once, 94 saving for three walls, 164 saving for five. In a world with no rule of its own, saving for five shortens the run by half. A first-time player still crashes at about 8-10 seconds in every world.
+
+**Order from here:** play until it's worth coming back to, then the fidelity push (fal, lighting, animation), then distribution.
+
 ### After the slice
 
 - **Iteration 3:** Daily Route and the share line, Fork, Relay, the "Next worlds" board (below), and the library to about 25 worlds. This is the version to launch on the site.
-- **Vote by flying (2026-12-22).** Flight builds its own audience; Pressing Pause is a separate operation, so its signup and The Edition are out. Instead, once a lap you cross a world that is still a sketch. Its last wall has two openings, each leading to a different unbuilt world, and the one you fly through gets your vote. At the next natural stop (the Daily Route landing or the menu, never a crash) the card says "You voted for Undertow. Want to know when it opens?" with one email field. The most-voted world gets built next, and its opening is a real reason to write to people.
+- **Parked (2026-12-23) until the game is worth coming back to.** **Vote by flying (2026-12-22).** Flight builds its own audience; Pressing Pause is a separate operation, so its signup and The Edition are out. Instead, once a lap you cross a world that is still a sketch. Its last wall has two openings, each leading to a different unbuilt world, and the one you fly through gets your vote. At the next natural stop (the Daily Route landing or the menu, never a crash) the card says "You voted for Undertow. Want to know when it opens?" with one email field. The most-voted world gets built next, and its opening is a real reason to write to people.
 - **Iteration 4:** Postcard, a name, its own repo and address, batches toward 100 and then 200 worlds, the first Guest World swaps.
 - **Then portals.** CrazyGames first. Poki's standard deal asks for exclusivity on the open web, five years by default, which would take the game off this site; pass unless they offer a one-time non-exclusive licence.
 
