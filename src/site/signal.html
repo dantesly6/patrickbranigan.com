@@ -1465,7 +1465,7 @@ const game = (() => {
   let w, h, y, vy, gates, score = 0, best = 0, mode = 'auto', deadAt = 0;
   // ?arcade=<name> swaps in a prototype world from public/arcade/<name>.js (round arcade-1): its own world, hero, crash,
   // sound and best (pb-best-<name>); the shell (takeover, ready card, Again/Back, autopilot, stepping) stays. Without it nothing here changes.
-  let ARC = (a => ['lumen', 'burner', 'pulse', 'folded', 'generations'].includes(a) ? a : null)(new URLSearchParams(location.search).get('arcade')), world = null, dpr = 1;
+  let ARC = (a => ['flight', 'lumen', 'burner', 'pulse', 'folded', 'generations'].includes(a) ? a : null)(new URLSearchParams(location.search).get('arcade')), world = null, dpr = 1;
   const BKEY = ARC ? 'pb-best-' + ARC : 'pb-best';
   try { best = +localStorage.getItem(BKEY) || 0; } catch (e) {}
   const GAP = () => h * .32, SP = () => Math.max(240, w * .34);

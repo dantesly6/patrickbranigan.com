@@ -85,13 +85,7 @@ The prototypes stop being rival concepts and become content. Generations becomes
 
 Anything variable-ratio, paid, expiring or streak-based is out (see the house rule in ARCADE-MECHANICS). Seam and Metamorph are also the answer to Apple's guideline 4.3: within 30 seconds it plays unlike a clone.
 
-**What the money really is.**
-- Ads on the site would earn under about $50 a month at its scale.
-- A modest portal hit, with our restraint, earns about $500-2,000 a month.
-- Apps should be paid once, with no ads.
-- The real return is newsletter subscribers (1% of players converting beats every paid format) and the portfolio.
-
-So optimise for spread and the Pressing Pause tie, not for ad inventory. The sponsor plumbing is built now because it's cheap; nothing is sold before about 10k daily players.
+Money comes later and stays out of the way: nothing sold inside a run, nothing sold after a crash. The plumbing for sponsored scenery is built now because it's cheap.
 
 ### Endless (Patrick, 2026-12-22)
 
@@ -99,7 +93,7 @@ So optimise for spread and the Pressing Pause tie, not for ad inventory. The spo
 
 **How it never ends**
 - A world lasts 10 gaps plus a two-gap breather. At today's speeds that is about 16 s on desktop and 29 s on a phone.
-- 200 worlds is about 55-95 minutes of unbroken flight with no repeats. After that, worlds return with different light, weather, palette and hero.
+- 200 worlds is about 55-100 minutes of unbroken flight with no repeats. After that, worlds return with different light, weather, palette and hero.
 - **Every retry starts in the next world.** Most runs end inside the first world or two, so without this almost nobody would see world 3. The score goes back to zero; the journey doesn't. The next world is always shown before you fly, so this is not a random reward. `&stay=1` retries the same world, to compare in playtests.
 - The order is shuffled once per player from a seed, with no repeats until all are seen. Daily Route uses one shared order and still ends, which keeps the stopping cue.
 
@@ -118,6 +112,8 @@ So optimise for spread and the Pressing Pause tie, not for ad inventory. The spo
 - No game titles in prompts, and no game's concept art as an input image.
 - Name-that-game check: if someone who plays a lot names one game on sight, the world is reworked.
 - Real games' worlds come in as Guest Worlds, with the studio's permission and its own art.
+
+**Every world has one law, one sign and sometimes one twist.** See `WORLDS.md`, drawn from Patrick's list of games and his log entry "Look beyond looking good".
 
 **The trap is sameness.** Hundreds of generated worlds blur together unless each has one thing you'd describe to a friend. No sheet is approved without its signature moving thing. Curate; don't generate every combination.
 
@@ -143,7 +139,8 @@ Behind `?arcade=flight`. The prototypes and the default arcade are untouched. St
 
 ### After the slice
 
-- **Iteration 3:** Daily Route and the share line, Fork, Relay, The Edition, newsletter signup, and the library to about 25 worlds. This is the version to launch on the site.
+- **Iteration 3:** Daily Route and the share line, Fork, Relay, the "Next worlds" board (below), and the library to about 25 worlds. This is the version to launch on the site.
+- **Vote by flying (2026-12-22).** Flight builds its own audience; Pressing Pause is a separate operation, so its signup and The Edition are out. Instead, once a lap you cross a world that is still a sketch. Its last wall has two openings, each leading to a different unbuilt world, and the one you fly through gets your vote. At the next natural stop (the Daily Route landing or the menu, never a crash) the card says "You voted for Undertow. Want to know when it opens?" with one email field. The most-voted world gets built next, and its opening is a real reason to write to people.
 - **Iteration 4:** Postcard, a name, its own repo and address, batches toward 100 and then 200 worlds, the first Guest World swaps.
 - **Then portals.** CrazyGames first. Poki's standard deal asks for exclusivity on the open web, five years by default, which would take the game off this site; pass unless they offer a one-time non-exclusive licence.
 
