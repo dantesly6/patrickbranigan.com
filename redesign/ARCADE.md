@@ -149,7 +149,7 @@ Behind `?arcade=flight`. The prototypes and the default arcade are untouched. St
 - Pieces hang along the course, the best of them close to a wall. What you catch trails behind you. Eight make a wall's worth, up to five walls.
 - Hold the button to let go: you fly straight and break the walls you meet, worth 1, 4, 9, 16 and 25. A break ends in open space, never in front of a wall.
 - Crash and what you carried is gone. So there's always a choice: spend it, or carry more.
-- Every reward is earned and the same every time. Nothing is drawn by chance.
+- Every reward is earned and the same every time. Nothing is drawn by chance. (Chance has been allowed since later that day: see the house rule in `ARCADE-MECHANICS.md`.)
 
 **Each world gets its own rule of play**, so a new world is something to learn, not a new coat. Loom: lamps pull the moth. Notions: the button can land, bounce and roll. The other six have none yet.
 
