@@ -1,5 +1,5 @@
 // Draft. Law: pencil until you pass, then built. The hero is a drafting pencil, and it draws the line it flies.
-import { TAU, h01, rep, tile, fill, walls, disc, rr, poly, trail, hero, lin, rad, hex, mix, rgba } from '../paint.js';
+import { TAU, h01, rep, tile, fill, walls, disc, rr, poly, trail, hero, lin, rad, hex, mix, rgba, round } from '../paint.js';
 const PAL = [
   { paper: '#f1f4f1', grid: 'rgba(60,110,170,.15)', line: '#2a5599', sky: ['#5fbecb', '#ffe9b4'], sun: '#fff3cf', w: ['#d9583a', '#f2b13a', '#187f86', '#fbf4e2'], pen: '#e2432f' },
   { paper: '#1b3a6c', grid: 'rgba(200,225,255,.13)', line: '#dceaff', sky: ['#f0806f', '#ffe2a2'], sun: '#fff4d6', w: ['#7a3d8c', '#f4c95d', '#d94c66', '#fff3e2'], pen: '#ffcf4a' },
@@ -15,6 +15,12 @@ export default function make({ px }, v) {
   const door = (c, x, y, w, h) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - h + w / 2); c.arc(x + w / 2, y - h + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, y); c.closePath(); };
   // built things stand in one light, from the left, and fade into the sky with distance
   const lit = (c, x0, x1, col, haze) => { const q = mix(col, mix(sky[0], sky[1], .6), haze); return lin(c, x0, 0, x1, 0, [0, rgba(mix(q, [255, 255, 255], .2))], [.4, rgba(q)], [1, rgba(mix(q, D, .24 * (1 - haze * .5)))]); };
+  function tower(c, gt, L, on) {
+    const m = gt.n % 3;
+    if (on) { c.fillStyle = fill(c, T[m]); c.fillRect(-38, 12, 76, L); c.fillStyle = lin(c, -38, 0, 38, 0, [0, 'rgba(255,255,255,.36)'], [.4, 'rgba(255,255,255,0)'], [1, 'rgba(30,14,70,.42)']); c.fillRect(-38, 12, 76, L); } else { c.fillStyle = wash; c.fillRect(-38, 12, 76, L); c.save(); c.lineWidth = 1.8; c.globalAlpha = .5; c.beginPath(); for (let y = 40; y < L; y += 26) { c.moveTo(-38, y + 26); c.lineTo(38, y - 14); } c.stroke(); c.restore(); c.strokeRect(-38, 12, 76, L); }
+    for (let y = 78; y < L; y += 150) { const niche = () => { c.beginPath(); c.moveTo(-15, y + 58); c.lineTo(-15, y + 12); c.arc(0, y + 12, 15, Math.PI, 0); c.lineTo(15, y + 58); c.closePath(); }; niche(); c.fillStyle = on ? rgba(mix(W4[2], D, .5)) : P.paper; c.fill(); c.save(); c.strokeStyle = on ? P.w[3] : P.line; c.lineWidth = on ? 5 : 3; c.stroke(); c.restore(); }
+    if (on) { c.fillStyle = 'rgba(40,16,60,.4)'; c.fillRect(-46, 18, 92, 9); c.fillStyle = P.w[3]; rr(c, -52, 0, 104, 20, 4); c.fill(); c.fillStyle = P.w[1]; c.fillRect(-52, 13, 104, 5); } else { c.fillStyle = P.line; rr(c, -52, 0, 104, 19, 3); c.fill(); }
+  }
   function scene(c, V, on) {
     const { W, cam, t } = V; c.strokeStyle = P.line; c.lineJoin = 'round';
     // terraces of small houses on a hill, a long way off
@@ -42,14 +48,20 @@ export default function make({ px }, v) {
       c.restore();
     });
     c.globalAlpha = 1; c.lineWidth = 4.4;
-    walls(c, V, (gt, L) => {
-      const m = gt.n % 3;
-      if (on) { c.fillStyle = 'rgba(40,16,60,.25)'; c.fillRect(-30, 14, 86, L); c.fillStyle = fill(c, T[m]); c.fillRect(-38, 12, 76, L); c.fillStyle = lin(c, -38, 0, 38, 0, [0, 'rgba(255,255,255,.36)'], [.4, 'rgba(255,255,255,0)'], [1, 'rgba(30,14,70,.42)']); c.fillRect(-38, 12, 76, L); } else { c.fillStyle = wash; c.fillRect(-38, 12, 76, L); c.save(); c.lineWidth = 1.8; c.globalAlpha = .5; c.beginPath(); for (let y = 40; y < L; y += 26) { c.moveTo(-38, y + 26); c.lineTo(38, y - 14); } c.stroke(); c.restore(); c.strokeRect(-38, 12, 76, L); }
-      for (let y = 78; y < L; y += 150) { const niche = () => { c.beginPath(); c.moveTo(-15, y + 58); c.lineTo(-15, y + 12); c.arc(0, y + 12, 15, Math.PI, 0); c.lineTo(15, y + 58); c.closePath(); }; niche(); c.fillStyle = on ? rgba(mix(W4[2], D, .5)) : P.paper; c.fill(); c.save(); c.strokeStyle = on ? P.w[3] : P.line; c.lineWidth = on ? 5 : 3; c.stroke(); c.restore(); }
-      if (on) { c.fillStyle = 'rgba(40,16,60,.4)'; c.fillRect(-46, 18, 92, 9); c.fillStyle = P.w[3]; rr(c, -52, 0, 104, 20, 4); c.fill(); c.fillStyle = P.w[1]; c.fillRect(-52, 13, 104, 5); } else { c.fillStyle = P.line; rr(c, -52, 0, 104, 19, 3); c.fill(); }
-    });
+    walls(c, V, (gt, L) => { if (on) { c.fillStyle = 'rgba(40,16,60,.25)'; c.fillRect(-30, 14, 86, L); } tower(c, gt, L, on); });
   }
   return {
+    // a wall you break was built after all: it comes down in tiles
+    wall(c, gt, L) { c.strokeStyle = P.line; c.lineWidth = 4.4; c.lineJoin = 'round'; tower(c, gt, L, true); const cuts = [0]; for (let y = 69; y < L; y += 75) cuts.push(y); return cuts; },
+    // the window is set out like a protractor, and tiled one piece at a time
+    hoop: [[11, P.paper], [3.4, P.line]],
+    rim(c, V, r, n, turn) {
+      round(c, r, n, turn, (i, on, w, big) => {
+        const h = big ? 32 : 20, q = Math.min(w / 2, big ? 16 : 12); c.strokeStyle = P.line; c.lineWidth = 2.4;
+        if (!on) { c.beginPath(); c.moveTo(0, -5); c.lineTo(0, big ? -24 : -14); c.stroke(); return; }
+        c.fillStyle = P.paper; c.fillRect(-q - 3, -h - 6, q * 2 + 6, h + 5); c.fillStyle = big ? P.w[1] : P.w[i % 2 ? 0 : 2]; c.fillRect(-q, -h - 3, q * 2, h); c.fillStyle = P.w[3]; poly(c, [[0, -h - 1], [q - 2, -3 - h / 2], [0, -5], [2 - q, -3 - h / 2]]); c.fill(); c.fillStyle = big ? P.w[0] : P.w[1]; disc(c, 0, -3 - h / 2, big ? 5 : 3); c.fill(); c.strokeRect(-q, -h - 3, q * 2, h);
+      });
+    },
     ink: P.line, shade: v === 1 ? 'rgba(10,24,54,.5)' : 'rgba(255,255,255,.8)', halo: v % 3 === 1 ? 'rgba(20,42,80,.9)' : 'rgba(255,253,246,.94)', dust: [P.pen, P.w[2], P.w[1]],
     draw(c, V) {
       const { W, X, t, cam } = V, y = V.hero.y, lean = 84;

@@ -1,6 +1,6 @@
 // Notions. Law: black dots, white paper, one red thread. A city made of sewing things, and a loose button rolling
 // through it. Red is only ever the thread and the beads on it: the button stitches the paper wherever it goes.
-import { TAU, h01, rep, walls, disc, rr, hex, dither, clamp } from '../paint.js';
+import { TAU, h01, rep, walls, disc, rr, hex, dither, clamp, round } from '../paint.js';
 const PAL = [['#f7f3e8', '#1c1a1e', '#d8412f'], ['#17151b', '#f5f0e2', '#ff5b45'], ['#f2c53d', '#201a1c', '#c4212f']];
 const DOT = 4, FLOOR = 940;
 export default function make({ px }, v) {
@@ -69,13 +69,20 @@ export default function make({ px }, v) {
     return cuts;
   }
   return {
-    ink, shade: dark ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.75)', halo: paper, dust: [ink, paper, red], chip: [ink, paper], piece: red, flare: ink, rush: ink, strand: ink, crisp: true, wall,
+    ink, shade: dark ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.75)', halo: paper, dust: [ink, paper, red], chip: [ink, paper], piece: red, flare: ink, rush: ink, strand: ink, crisp: true, whole: true, mono: true, wall,
+    hoop: [[15, paper], [7, ink]],
+    // the window is a buttonhole: the button works round it in red blanket stitch, a stitch for each bead, until the hole is finished
+    rim(c, V, r, n, turn) {
+      const all = n >= 40, long = (i, big) => (big ? 34 : 19) + (all && !big ? 5 + 5 * Math.sin(V.t * 9 + i * Math.PI) : 0), run = (lw, col, dr) => { c.beginPath(); c.arc(0, 0, r + dr, turn - TAU / 4, turn - TAU / 4 + n * TAU / 40); c.lineWidth = lw; c.strokeStyle = col; c.stroke(); };
+      c.lineCap = 'round'; round(c, r, n, turn, (i, on, w, big) => { c.fillStyle = paper; if (!on) { disc(c, 0, -17, 6.5); c.fill(); c.fillStyle = ink; disc(c, 0, -17, 3); c.fill(); return; } rr(c, -7.5, -long(i, big) - 8, 15, long(i, big) + 8, 7); c.fill(); });
+      run(14, paper, 1); run(6, red, 1); round(c, r, n, turn, (i, on, w, big) => { if (!on) return; c.strokeStyle = red; c.lineWidth = big ? 6.5 : 4.6; c.beginPath(); c.moveTo(0, -1); c.lineTo(0, -long(i, big)); c.stroke(); });
+    },
     // a red glass bead; a big one is fluted, and worth a wall
     bit(c, r, big) { c.fillStyle = paper; disc(c, 0, 0, r * 1.55); c.fill(); c.fillStyle = ink; disc(c, 0, 0, r * 1.26); c.fill(); c.fillStyle = red; disc(c, 0, 0, r * .98); c.fill(); if (big) { c.strokeStyle = face; c.lineWidth = r * .17; c.beginPath(); c.ellipse(0, 0, r * .4, r * .9, 0, 0, TAU); c.stroke(); } else { c.fillStyle = face; disc(c, -r * .32, -r * .36, r * .26); c.fill(); } },
     draw(c, V) {
       const { W, cam, t, X } = V, H = V.hero;
       c.fillStyle = paper; c.fillRect(0, 0, W, 1000);
-      c.drawImage(moon, W * .6 - (cam * .035) % 260 - 60, 120, 400, 400);
+      c.drawImage(moon, W * .6 - (cam * .035) % 260 - 60, 236, 400, 400);
       rep(cam * .13, 1280, W, x => c.drawImage(far, x, FLOOR - 620, 1280, 620)); rep(cam * .3, 1280, W, x => c.drawImage(near, x, FLOOR - 440, 1280, 440));
       // the ground is a tape measure
       c.fillStyle = paper; c.fillRect(0, FLOOR, W, 70); c.fillStyle = ink; c.fillRect(0, FLOOR, W, 6);

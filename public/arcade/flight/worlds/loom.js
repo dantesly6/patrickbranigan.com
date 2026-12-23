@@ -1,6 +1,6 @@
 // Loom. Law: everything is woven. The horizontal threads part around the hero, a moth folded from cloth, and lean toward
 // the lamps, which pull the moth in (sim.js, play: 'lamp'). Gold is only ever light: the lamps, the knots and the moth.
-import { h01, rep, tile, fill, walls, rr, disc, poly, trail, hero, rad, hex, rgba, clamp } from '../paint.js';
+import { h01, rep, tile, fill, walls, rr, disc, poly, trail, hero, rad, hex, rgba, clamp, round } from '../paint.js';
 const PAL = [
   { bg: '#efe0bd', far: '#e0c594', a: '#b5382a', b: '#24365f', c: '#d9783a', d: '#2f7263', sun: '#dd8445', bar: '#c9a56c', rod: '#2b1a17', ink: '#2b1a17', thread: 'rgba(110,62,34,.38)', hi: 'rgba(255,252,238,.55)', open: '#fffaf0', wing: ['#b5382a', '#f3e6c6', '#dc9a28'] },
   { bg: '#1f2a4a', far: '#2f3f6d', a: '#e2623e', b: '#f0dcae', c: '#8fb3c9', d: '#3f7f77', sun: '#cfc3a4', bar: '#4c62a0', rod: '#f7ecd2', ink: '#f7ecd2', thread: 'rgba(8,12,30,.5)', hi: 'rgba(196,208,255,.2)', open: '#5a6fae', wing: ['#e2623e', '#f7ecd2', '#e9ab3a'] },
@@ -31,6 +31,16 @@ export default function make({ px }, v) {
   const halo = v % 3 === 1 ? '#141b34' : '#fffaf0';
   return {
     ink: P.ink, shade: v === 1 ? 'rgba(10,14,30,.5)' : 'rgba(255,246,224,.7)', dust: [P.a, P.c, v % 3 === 1 ? P.b : P.d], halo, piece: '#ffc93c', flare: '#ffd76a', rush: v % 3 === 1 ? '#f7ecd2' : '#fffaf0', strand: P.a, cord: P.a, crisp: true, fray: true, wall,
+    hoop: [[15, halo], [9, P.ink], [3, halo]],
+    // the window is a sun coming off the loom: a stepped ray woven for each knot, lit from behind once the circle closes
+    rim(c, V, r, n, turn) {
+      if (n >= 40) { c.fillStyle = rad(c, 0, 0, r + 96, [0, 'rgba(255,206,96,0)'], [r / (r + 96) - .001, 'rgba(255,206,96,0)'], [r / (r + 96), 'rgba(255,206,96,.95)'], [1, 'rgba(255,190,80,0)']); disc(c, 0, 0, r + 96); c.fill(); }
+      round(c, r, n, turn, (i, on, w, big) => {
+        if (!on) { c.fillStyle = halo; c.fillRect(-5, -20, 10, 10); c.fillStyle = P.ink; c.fillRect(-2.5, -17.5, 5, 5); return; }
+        const m = big ? 5 : 3; for (const [e, col] of [[3, halo], [0, big ? P.a : [P.d, P.c, P.a][i % 3]]]) { c.fillStyle = col; for (let q = 0; q < m; q++) c.fillRect(-(m - q) * 3.6 - e, -13 - q * 7 - e, (m - q) * 7.2 + e * 2, 7.4 + e * 2); }
+        c.fillStyle = n >= 40 ? '#ffc93c' : halo; c.fillRect(-3, -13, 6, 7);
+      });
+    },
     // a gold knot: a stepped diamond, like everything else on this cloth
     bit(c, r, big) { const q = r / 3; for (const [e, col] of [[r * .44, '#fff6da'], [r * .24, '#3a1a10'], [0, big ? '#ffb01f' : '#ffc93c']]) { c.fillStyle = col; for (let i = -3; i <= 3; i++) { const ww = (3.5 - Math.abs(i)) * q * 1.04 + e; c.fillRect(-ww, (i - .5) * q * 1.06 - e * .8, ww * 2, q * 1.06 + e * 1.6); } } c.fillStyle = '#fff6da'; for (const x of big ? [-1.9, 0, 1.9] : [0]) c.fillRect((x - .55) * q, -q * .55, q * 1.1, q * 1.1); },
     draw(c, V) {

@@ -1,5 +1,5 @@
 // Trench. Law: light is the only material. The openings glow; the walls are where the light isn't.
-import { TAU, h01, rep, walls, rad, lin, glow, spot, tile, hex, rgba, mix, hero, clamp } from '../paint.js';
+import { TAU, h01, rep, walls, rad, lin, glow, spot, tile, hex, rgba, mix, hero, clamp, round } from '../paint.js';
 const PAL = [
   { top: '#17788a', mid: '#0c4358', bot: '#052030', lamp: hex('#9ff2df'), lip: hex('#ffc46b'), rock: '#020a10', body: '#d9fff6' },
   { top: '#66348c', mid: '#371c5c', bot: '#160a2c', lamp: hex('#ffb3e6'), lip: hex('#7de8ff'), rock: '#080310', body: '#ffe6f6' },
@@ -19,7 +19,30 @@ export default function make({ px }, v) {
   const beds = [bed(3, 170, .3), bed(8, 210, .55)];
   // the visitor: half-thickness and lift of its back along the body, 0 = snout, 1 = tail
   const thick = u => u < .3 ? 150 * Math.pow(Math.sin(u / .3 * Math.PI / 2), .62) : 150 * Math.pow(Math.cos((u - .3) / .7 * Math.PI / 2), 1.15) + 9;
+  // a pillar of rock: dark, with whatever light reaches it along its edge, and a bar of lamps at the lip
+  function wall(c, gt, L, d, V) {
+    const { t, X } = V, hy = V.hero.y, pts = edge(gt.seed + d, L), dy = (hy - (gt.gy + d * gt.gap / 2)) * d, dx = X - gt.sx, cuts = [0]; for (let y = 88; y < L; y += 92) cuts.push(y);
+    c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
+    c.fillStyle = P.rock; c.fill(); c.fillStyle = rad(c, dx, dy, 430, [0, rgba(P.lamp, .5)], [.5, rgba(P.lamp, .14)], [1, rgba(P.lamp, 0)]); c.fill();
+    c.fillStyle = lin(c, 0, 0, 0, 130, [0, rgba(P.lip, gt.passed ? .14 : .4)], [1, rgba(P.lip, 0)]); c.fill();
+    c.strokeStyle = rad(c, dx, dy, 600, [0, rgba(P.lamp, 1)], [.45, rgba(P.lamp, .6)], [1, rgba(P.lamp, .3)]); c.lineWidth = 3.4; c.lineJoin = 'round'; c.stroke();
+    // barnacles catch the light too
+    c.beginPath(); for (let i = 0; i < L / 34; i++) { const y = 44 + i * 34, x = -26 + h01(gt.seed + d, 40 + i) * 52, r = 2 + h01(gt.seed + d, 70 + i) * 5; c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } c.lineWidth = 2; c.stroke();
+    // the lip: a bar of lamps. These are what you steer by
+    const on = gt.passed ? .45 : 1;
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = on * .8; c.drawImage(gp, -84, -26, 168, 58); c.globalAlpha = 1;
+    for (let i = 0; i < 5; i++) spot(c, gp, -30 + i * 15, 5, 24, (.6 + .3 * Math.sin(t * 3 + i * 1.7 + gt.n)) * on); c.restore();
+    c.strokeStyle = rgba(P.lip, .35 + .65 * on); c.lineWidth = 4; c.beginPath(); c.moveTo(-36, 2); c.lineTo(36, 2); c.stroke();
+    c.fillStyle = rgba(mix(P.lip, [255, 255, 255], .6), .3 + .7 * on); for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(-30 + i * 15, 6, 5.4, 0, TAU); c.fill(); }
+    return cuts;
+  }
   return {
+    wall, hoop: [[16, rgba(P.lip, .22)], [4.5, '#ffffff']],
+    // the window's rim is a string of lamps, lit one at a time
+    rim(c, V, r, n, turn) {
+      c.save(); c.globalCompositeOperation = 'lighter'; round(c, r, n, turn, (i, on, w, big) => on && spot(c, gp, 0, -13, (big ? 46 : 26) * (n >= 40 ? 1.35 + .2 * Math.sin(V.t * 5 - i * .8) : 1), .95)); c.restore();
+      round(c, r, n, turn, (i, on, w, big) => { c.fillStyle = on ? rgba(mix(P.lip, [255, 255, 255], .75)) : rgba(P.lamp, .4); c.beginPath(); c.arc(0, -13, on ? big ? 9 : 5 : 2.4, 0, TAU); c.fill(); });
+    },
     ink: '#eafff9', shade: 'rgba(0,10,16,.55)', halo: 'rgba(1,14,22,.72)', dust: [rgba(P.lamp), rgba(P.lip), '#ffffff'],
     draw(c, V) {
       const { W, cam, t, X } = V, hy = V.hero.y;
@@ -61,21 +84,7 @@ export default function make({ px }, v) {
       c.save(); c.globalCompositeOperation = 'lighter'; spot(c, gl, X, hy, 400 + V.hero.tap * 110, .34 + V.hero.tap * .16);
       for (const gt of V.gates) { if (gt.sx < -200 || gt.sx > W + 200) continue; const a = gt.passed ? .1 : .3, g0 = gt.gy - gt.gap / 2, g1 = gt.gy + gt.gap / 2; c.globalAlpha = 1; c.fillStyle = lin(c, 0, g0, 0, g1, [0, rgba(P.lip, a)], [.36, rgba(P.lip, a * .16)], [.64, rgba(P.lip, a * .16)], [1, rgba(P.lip, a)]); c.fillRect(gt.sx - 35, g0, 70, g1 - g0); }
       c.restore();
-      walls(c, V, (gt, L, d) => {
-        const pts = edge(gt.seed + d, L), dy = (hy - (gt.gy + d * gt.gap / 2)) * d, dx = X - gt.sx;
-        c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
-        c.fillStyle = P.rock; c.fill(); c.fillStyle = rad(c, dx, dy, 430, [0, rgba(P.lamp, .5)], [.5, rgba(P.lamp, .14)], [1, rgba(P.lamp, 0)]); c.fill();
-        c.fillStyle = lin(c, 0, 0, 0, 130, [0, rgba(P.lip, gt.passed ? .14 : .4)], [1, rgba(P.lip, 0)]); c.fill();
-        c.strokeStyle = rad(c, dx, dy, 600, [0, rgba(P.lamp, 1)], [.45, rgba(P.lamp, .6)], [1, rgba(P.lamp, .3)]); c.lineWidth = 3.4; c.lineJoin = 'round'; c.stroke();
-        // barnacles catch the light too
-        c.beginPath(); for (let i = 0; i < L / 34; i++) { const y = 44 + i * 34, x = -26 + h01(gt.seed + d, 40 + i) * 52, r = 2 + h01(gt.seed + d, 70 + i) * 5; c.moveTo(x + r, y); c.arc(x, y, r, 0, TAU); } c.lineWidth = 2; c.stroke();
-        // the lip: a bar of lamps. These are what you steer by
-        const on = gt.passed ? .45 : 1;
-        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = on * .8; c.drawImage(gp, -84, -26, 168, 58); c.globalAlpha = 1;
-        for (let i = 0; i < 5; i++) spot(c, gp, -30 + i * 15, 5, 24, (.6 + .3 * Math.sin(t * 3 + i * 1.7 + gt.n)) * on); c.restore();
-        c.strokeStyle = rgba(P.lip, .35 + .65 * on); c.lineWidth = 4; c.beginPath(); c.moveTo(-36, 2); c.lineTo(36, 2); c.stroke();
-        c.fillStyle = rgba(mix(P.lip, [255, 255, 255], .6), .3 + .7 * on); for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(-30 + i * 15, 6, 5.4, 0, TAU); c.fill(); }
-      });
+      walls(c, V, (gt, L, d) => wall(c, gt, L, d, V));
       // the lantern jelly: its arms follow the path it has flown, the bell snaps on a tap
       const tp = V.hero.tap, dead = V.hero.dead, bend = clamp(V.hero.a, -.42, .6);
       const at = i => { const p = V.trail[Math.min(V.trail.length - 1, i * 2)]; return p && !dead ? clamp((p.y - hy) * .62, -70, 90) : 0; };

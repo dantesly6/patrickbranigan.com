@@ -139,6 +139,8 @@ Behind `?arcade=flight`. The prototypes and the default arcade are untouched. St
 
 ### Round 3: a reason to go again (Patrick, 2026-12-23)
 
+*Scoring, goals and what a break is for were replaced in round 4, below.*
+
 **His notes on the slice.** The one-bit button world is his favourite, but not the money theme. The moth fits its movement best. The fun fades the more he plays: tension and release, but "no rewarding feedback loop" and "no reason to keep playing". He pointed at Raph Koster's *A Theory of Fun*.
 
 **Why it faded.** Koster's argument is that fun is the mind learning a pattern, and it stops once the pattern is learned. The slice had one pattern in eight costumes: get through the gap. There was one way to succeed at each gap, nothing to decide between gaps, and a crash moved you on, so you never got to learn a world.
@@ -156,6 +158,29 @@ Behind `?arcade=flight`. The prototypes and the default arcade are untouched. St
 **Measured with simulated players** (`tools/flight-tune.mjs`, 24 runs each; a guide, not proof of fun). A good player's median score in Notions is 24 never spending, 26 spending at once, 94 saving for three walls, 164 saving for five. In a world with no rule of its own, saving for five shortens the run by half. A first-time player still crashes at about 8-10 seconds in every world.
 
 **Order from here:** play until it's worth coming back to, then the fidelity push (fal, lighting, animation), then distribution.
+
+### Round 4: what carrying and breaking are for (Patrick, 2026-12-23)
+
+**His answers to round 3.** Holding on never felt rewarded, so he didn't. Breaking walls "feels nice", could be better, and "doesn't seem to benefit me or the game in any way". One more go: "more so than last time, sure".
+
+**The fault.** Carrying paid only when you stopped, and breaking paid only in points. Neither changed anything.
+
+**Now each has its own job.**
+- **Carrying is for score.** Every eight pieces is one more on a multiplier that applies to every gap, up to ×6. And it shows: a window onto the world's next colours opens round the hero and grows with every piece. Letting go floods the screen with it.
+- **Breaking is for getting through.** A world's course is the same every try, and a wall you break stays broken. Where it stood hang eight pieces, what it cost. So each run starts richer and reaches further. Holding also races you through what you've already cleared, for nothing.
+- A strip under the score shows the ten walls, which are down, where you are, and the next world at the end.
+- The three goals a world are gone. The walls are the goal.
+
+**Measured** (`tools/flight-tune.mjs`: simulated players retrying the first world until they cross it, 10 each; a guide, not proof of fun).
+
+| Player, world | Never breaks | Breaks as soon as it can | Saves for three |
+|---|---|---|---|
+| First go, Loom | 40% cross within 25 tries | 3 tries, 47 s | 9 tries, 81 s |
+| First go, Notions | 3 tries, 33 s | 2 tries, 27 s | 3 tries, 28 s |
+| Improving, Loom | 5 tries, best score 30 | 3 tries, best 17 | 2 tries, best 40 |
+| Good, Notions | 1 try, best 40 | 1 try, best 17 | 1 try, best 42 (saving for five: 58) |
+
+Ten worlds in, a first-time player who breaks early needs 5 tries at Loom and 3 at Notions (6 players each).
 
 ### After the slice
 

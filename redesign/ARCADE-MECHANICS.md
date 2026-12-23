@@ -41,7 +41,9 @@
 | Fake scarcity | Countdown offers, limited events | Urgency that exists only to sell |
 | Social obligation | Alliance duty, gift-begging | Guilt as retention |
 
-House rule: every reward is deterministic, earned by play, never sold, never expiring.
+House rule (as first written): every reward is deterministic, earned by play, never sold, never expiring.
+
+**Changed by Patrick, 2026-12-23: chance is allowed, as long as it's part of the world and never feels like a slot machine.** Rare events, uncertain finds, push-your-luck and surprise payoffs are all open. So the first row of the table above no longer rules out variable rewards in play. Still out: chance that costs real money, and wheels, packs and boxes to open. Crashes stay the player's own fault: chance can change what you might win, not whether a gap is fair.
 
 ## 2. Mechanics
 

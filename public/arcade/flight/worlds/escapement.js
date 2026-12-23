@@ -1,5 +1,5 @@
 // Escapement. Law: nothing moves except on the tick. The hero is a wind-up beetle; the openings step with the clock.
-import { TAU, h01, rep, tile, fill, walls, lin, rad, disc, rr, rgba, hex, mix, hero, clamp, glow, spot } from '../paint.js';
+import { TAU, h01, rep, tile, fill, walls, lin, rad, disc, rr, rgba, hex, mix, hero, clamp, glow, spot, round } from '../paint.js';
 const PAL = [
   { en: ['#17594e', '#041512'], brass: ['#5b3a10', '#f4d683', '#b98931', '#4a2d0b'], shell: '#c2273d', jewel: '#ff4d6a', line: 'rgba(170,240,214,.10)' },
   { en: ['#263f86', '#070c22'], brass: ['#4d5563', '#f3f6fb', '#a6afbd', '#3a404c'], shell: '#e8932b', jewel: '#5fd0ff', line: 'rgba(190,210,255,.10)' },
@@ -17,7 +17,25 @@ export default function make({ px }, v) {
   });
   const big = [wheel(330, 48), wheel(210, 32), wheel(150, 24)], small = wheel(31, 12);
   const gj = glow(px, hex(P.jewel)), gb = glow(px, hex(b1));
+  // where the second hand is: it jumps, then waits
+  const jump = ({ beat }) => { const k = Math.floor(beat); return [k + clamp((beat - k) * 5, 0, 1), Math.exp((k - beat) * 5)]; };
+  // a toothed rack with a wheel behind its lip
+  function wall(c, gt, L, d, V) {
+    const [snap, tick] = jump(V), cuts = [0, 98]; for (let y = 210; y < L; y += 120) cuts.push(y);
+    c.fillStyle = metal(c, 40); c.beginPath(); c.moveTo(-36, 6); for (let y = 24; y < L; y += 26) { c.lineTo(-36, y); c.lineTo(-47, y + 5); c.lineTo(-47, y + 13); c.lineTo(-36, y + 18); } c.lineTo(-36, L); c.lineTo(36, L); for (let y = 24 + Math.floor((L - 24) / 26) * 26; y >= 24; y -= 26) { c.lineTo(36, y + 18); c.lineTo(47, y + 13); c.lineTo(47, y + 5); c.lineTo(36, y); } c.lineTo(36, 6); c.fill();
+    c.fillStyle = 'rgba(0,0,0,.42)'; rr(c, -20, 100, 40, L, 20); c.fill(); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 2; c.stroke();
+    for (let y = 150; y < L; y += 120) { c.fillStyle = P.jewel; disc(c, 0, y, 9); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; disc(c, -3, y - 3, 2.6); c.fill(); }
+    c.fillStyle = b0; disc(c, 0, 54, 35); c.fill(); c.save(); c.translate(0, 54); c.rotate(snap * TAU / 12 * (gt.n % 2 ? 1 : -1)); c.drawImage(small, -35, -35, 70, 70); c.restore();
+    c.fillStyle = metal(c, 48); rr(c, -50, 0, 100, 19, 4); c.fill(); c.strokeStyle = rgba(hex(P.en[1]), .8); c.lineWidth = 2.4; c.beginPath(); c.moveTo(-50, 20); c.lineTo(50, 20); c.stroke(); c.fillStyle = rgba(mix(hex(b1), [255, 255, 255], .45 + tick * .55)); c.fillRect(-49, 0, 98, 5.5); if (tick > .04) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = tick * .7; c.drawImage(gb, -90, -22, 180, 52); c.restore(); } c.fillStyle = b3; for (const x of [-35, 35]) { disc(c, x, 10, 4); c.fill(); }
+    return cuts;
+  }
   return {
+    wall, hoop: [[17, rgba(mix(hex(P.en[1]), [0, 0, 0], .2))], [11, b2], [3, b1]],
+    // the window is a wheel, cut one tooth at a time. Whole, it turns with the clock
+    rim(c, V, r, n) {
+      const all = n >= 40, [snap, tick] = jump(V), dk = rgba(mix(hex(P.en[1]), [0, 0, 0], .2));
+      round(c, r, n, all ? snap * TAU / 40 : 0, (i, on, w, big) => { if (!on) { c.fillStyle = rgba(hex(b1), .5); c.fillRect(-1.4, -16, 2.8, 8); return; } const h = big ? 30 : 19, q = big ? 11 : 8; c.beginPath(); c.moveTo(-q - 3, 2); c.lineTo(-q + 2, -h); c.lineTo(q - 2, -h); c.lineTo(q + 3, 2); c.closePath(); c.strokeStyle = dk; c.lineWidth = 6; c.lineJoin = 'round'; c.stroke(); c.fillStyle = i % 2 ? b1 : b2; c.fill(); if (big) { c.fillStyle = P.jewel; disc(c, 0, -h * .5, 6); c.fill(); if (all) { c.save(); c.globalCompositeOperation = 'lighter'; spot(c, gj, 0, -h * .5, 40 + tick * 30, .6 + tick * .4); c.restore(); } } });
+    },
     ink: '#fff3d2', shade: 'rgba(3,12,10,.6)', halo: rgba(mix(hex(P.en[1]), [0, 0, 0], .2), .82), dust: [b1, b2, P.jewel],
     draw(c, V) {
       const { W, cam, t } = V, k = Math.floor(V.beat), snap = k + clamp((V.beat - k) * 5, 0, 1), q = V.beat - k, tick = Math.exp(-q * 5);
@@ -36,14 +54,7 @@ export default function make({ px }, v) {
       c.save(); c.globalCompositeOperation = 'lighter'; const la = now * TAU / 60; spot(c, gj, Math.sin(la) * (R - 6), -Math.cos(la) * (R - 6), 46 + tick * 40, .5 + tick * .5); c.restore();
       c.save(); c.rotate(now * TAU / 60 + sh); c.fillStyle = P.jewel; c.globalAlpha = .75; c.fillRect(-2, -R + 24, 4, R + 63); c.strokeStyle = P.jewel; c.lineWidth = 4; disc(c, 0, 100, 13); c.stroke(); c.globalAlpha = 1; c.restore();
       c.fillStyle = b2; disc(c, 0, 0, 17); c.fill(); c.fillStyle = b0; disc(c, 0, 0, 8); c.fill(); c.restore();
-      walls(c, V, (gt, L) => {
-        c.fillStyle = 'rgba(0,0,0,.34)'; c.fillRect(-34, 10, 94, L);
-        c.fillStyle = metal(c, 40); c.beginPath(); c.moveTo(-36, 6); for (let y = 24; y < L; y += 26) { c.lineTo(-36, y); c.lineTo(-47, y + 5); c.lineTo(-47, y + 13); c.lineTo(-36, y + 18); } c.lineTo(-36, L); c.lineTo(36, L); for (let y = 24 + Math.floor((L - 24) / 26) * 26; y >= 24; y -= 26) { c.lineTo(36, y + 18); c.lineTo(47, y + 13); c.lineTo(47, y + 5); c.lineTo(36, y); } c.lineTo(36, 6); c.fill();
-        c.fillStyle = 'rgba(0,0,0,.42)'; rr(c, -20, 100, 40, L, 20); c.fill(); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 2; c.stroke();
-        for (let y = 150; y < L; y += 120) { c.fillStyle = P.jewel; disc(c, 0, y, 9); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; disc(c, -3, y - 3, 2.6); c.fill(); }
-        c.fillStyle = b0; disc(c, 0, 54, 35); c.fill(); c.save(); c.translate(0, 54); c.rotate(snap * TAU / 12 * (gt.n % 2 ? 1 : -1)); c.drawImage(small, -35, -35, 70, 70); c.restore();
-        c.fillStyle = metal(c, 48); rr(c, -50, 0, 100, 19, 4); c.fill(); c.strokeStyle = rgba(hex(P.en[1]), .8); c.lineWidth = 2.4; c.beginPath(); c.moveTo(-50, 20); c.lineTo(50, 20); c.stroke(); c.fillStyle = rgba(mix(hex(b1), [255, 255, 255], .45 + tick * .55)); c.fillRect(-49, 0, 98, 5.5); if (tick > .04) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = tick * .7; c.drawImage(gb, -90, -22, 180, 52); c.restore(); } c.fillStyle = b3; for (const x of [-35, 35]) { disc(c, x, 10, 4); c.fill(); }
-      });
+      walls(c, V, (gt, L) => { c.fillStyle = 'rgba(0,0,0,.34)'; c.fillRect(-34, 10, 94, L); wall(c, gt, L, 1, V); });
       hero(c, V, () => {
         const w = V.hero.tap, flap = V.hero.dead ? 0 : Math.sin(t * 60) * .22, s = hex(P.shell), dk = rgba(mix(hex(P.en[1]), [0, 0, 0], .3)); c.lineJoin = c.lineCap = 'round';
         c.save(); c.globalCompositeOperation = 'lighter'; spot(c, gb, 0, 0, 84, .34); c.restore();

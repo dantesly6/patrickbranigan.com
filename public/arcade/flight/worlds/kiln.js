@@ -1,6 +1,6 @@
 // Kiln. Law: everything is wet clay under one warm light. The glaze is still running. The hero is a kettle on its own steam.
 // Depth is in the glaze: far pots are bare, dim clay the size of hills; only what you can hit is glazed and bright.
-import { TAU, h01, rep, tile, walls, lin, rad, disc, rr, hex, mix, rgba, hero, clamp, glow, spot } from '../paint.js';
+import { TAU, h01, rep, tile, walls, lin, rad, disc, rr, hex, mix, rgba, hero, clamp, glow, spot, round as rim40 } from '../paint.js';
 const PAL = [
   { wall: ['#2a0d1c', '#6d2029', '#d9582c'], clay: '#d2703f', glaze: ['#36b3a6', '#f7ead0', '#2b6fa0'], pot: '#2f86b3', ink: '#fff0dc', fire: [255, 150, 60] },
   { wall: ['#171a36', '#3b3a66', '#c47672'], clay: '#b98f8a', glaze: ['#f0bf3e', '#f8f2ea', '#d9583c'], pot: '#eab13c', ink: '#fff4e6', fire: [255, 170, 130] },
@@ -34,7 +34,28 @@ export default function make({ px }, v) {
   const ember = glow(px, P.fire);
   // running glaze: a skirt of drips that slowly lengthen, each with a bead at its end
   const drip = (c, w, base, seed, t, n = 6) => { c.beginPath(); c.moveTo(-w, -4); c.lineTo(-w, base); for (let i = 0; i < n; i++) { const x0 = -w + i * w * 2 / n, x1 = x0 + w * 2 / n, L = base + 14 + h01(seed, i) * 40 + 8 * Math.sin(t * .8 + seed + i * 1.9), m = (x0 + x1) / 2, q = (x1 - x0) * .34; c.quadraticCurveTo(x0 + 1.5, base, m - q, L - 6); c.quadraticCurveTo(m - q - 2, L + 7, m, L + 7); c.quadraticCurveTo(m + q + 2, L + 7, m + q, L - 6); c.quadraticCurveTo(x1 - 1.5, base, x1, base); } c.lineTo(w, -4); c.closePath(); };
+  // pots stacked from the lip. Answers where one stands on the next
+  function wall(c, gt, L, d, { t }) {
+    const cuts = [0];
+    for (let y = 0, i = 0; y < L; i++) {
+      const hh = 116 + h01(gt.seed + d, i) * 46, f = FORMS[Math.floor(h01(gt.seed + d, i + 20) * 4)], g = gz[(gt.n + i) % 3], seed = gt.seed % 97 + i;
+      c.save(); c.translate(0, y); vessel(c, f, hh); c.fillStyle = round(c, clay); c.fill(); c.save(); c.clip();
+      c.strokeStyle = 'rgba(60,10,10,.2)'; c.lineWidth = 2; for (let q = hh - 34; q < hh - 8; q += 9) { c.beginPath(); c.ellipse(0, q - 8, 60, 10, 0, 0, Math.PI); c.stroke(); }
+      // glaze always runs toward the floor, so on the hanging stack it runs back over the lip
+      c.save(); if (d < 0) { c.translate(0, hh); c.scale(1, -1); } drip(c, 60, d < 0 ? hh * .52 : hh * .44, seed, t); c.fillStyle = 'rgba(50,6,10,.32)'; c.save(); c.translate(3, 5); c.fill(); c.restore(); c.fillStyle = round(c, g, .8); c.fill(); c.restore();
+      c.fillStyle = 'rgba(255,255,255,.72)'; c.beginPath(); c.ellipse(-26, hh * .4, 4.6, hh * .2, .05, 0, TAU); c.fill(); disc(c, -24, hh * .7, 3.4); c.fill();
+      c.fillStyle = 'rgba(30,4,10,.42)'; c.fillRect(-60, hh - 6, 120, 8); c.restore(); c.restore(); y += hh - 1; cuts.push(y);
+    }
+    // the lip: a fat, bright rolled rim
+    c.fillStyle = 'rgba(40,6,12,.4)'; rr(c, -46, 12, 92, 10, 5); c.fill(); c.fillStyle = lin(c, -50, 0, 50, 0, [0, rgba(mix(Lg, clay, .3))], [.25, '#fffaf0'], [.7, rgba(mix(Lg, clay, .12))], [1, rgba(mix(Lg, clay, .5))]); rr(c, -50, 0, 100, 17, 8.5); c.fill(); c.fillStyle = 'rgba(120,40,20,.28)'; rr(c, -46, 11, 92, 5, 2.5); c.fill();
+    return cuts;
+  }
   return {
+    wall, hoop: [[17, rgba(mix(clay, D, .6))], [10, P.clay], [3, rgba(mix(clay, Lg, .5))]],
+    // the window is the mouth of a pot: each piece is a drip of glaze run over its rim
+    rim(c, V, r, n, turn) {
+      for (const [e, sh] of [[3.5, 1], [0, 0]]) rim40(c, r, n, turn, (i, on, w, big) => { if (!on) return; const len = (big ? 42 : 15 + h01(i, 61) * 16) + (n >= 40 ? 9 + 5 * Math.sin(V.t * 4 + i * 1.7) : 0), q = w / 2 + .8 + e; c.fillStyle = sh ? rgba(mix(clay, D, .75)) : P.glaze[big ? 1 : 0]; c.beginPath(); c.roundRect(-q, -len - e, q * 2, len + e + 3, [q * .9, q * .9, 0, 0]); c.fill(); if (!sh) { c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(-q * .4, -len + 10, 2.4, 4.6, .3, 0, TAU); c.fill(); } });
+    },
     ink: P.ink, shade: 'rgba(50,14,8,.5)', halo: rgba(mix(wl[0], [0, 0, 0], .3), .8), dust: [P.clay, P.glaze[0], P.glaze[1]],
     draw(c, V) {
       const { W, cam, t } = V, puls = .5 + .5 * Math.sin(t * 1.7);
@@ -45,20 +66,7 @@ export default function make({ px }, v) {
       rep(cam * .2, 1500, W, x => c.drawImage(jars, x, 360, 1501, 660), 1);
       c.fillStyle = lin(c, 0, 820, 0, 1000, [0, rgba(P.fire, 0)], [1, rgba(P.fire, .5 + puls * .14)]); c.fillRect(0, 820, W, 180);
       c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 18; i++) { const u = (h01(i, 1) + t * (.03 + h01(i, 2) * .05)) % 1, x = ((h01(i, 3) * (W + 80) - cam * .24 + Math.sin(t + i) * 24) % (W + 80) + W + 80) % (W + 80) - 40; spot(c, ember, x, 1020 - u * 900, 7 + h01(i, 4) * 7, (1 - u) * .8); } c.restore();
-      walls(c, V, (gt, L, d) => {
-        c.fillStyle = 'rgba(24,4,12,.3)'; c.fillRect(-30, 8, 86, L);
-        for (let y = 0, i = 0; y < L; i++) {
-          const hh = 116 + h01(gt.seed + d, i) * 46, f = FORMS[Math.floor(h01(gt.seed + d, i + 20) * 4)], g = gz[(gt.n + i) % 3], seed = gt.seed % 97 + i;
-          c.save(); c.translate(0, y); vessel(c, f, hh); c.fillStyle = round(c, clay); c.fill(); c.save(); c.clip();
-          c.strokeStyle = 'rgba(60,10,10,.2)'; c.lineWidth = 2; for (let q = hh - 34; q < hh - 8; q += 9) { c.beginPath(); c.ellipse(0, q - 8, 60, 10, 0, 0, Math.PI); c.stroke(); }
-          // glaze always runs toward the floor, so on the hanging stack it runs back over the lip
-          c.save(); if (d < 0) { c.translate(0, hh); c.scale(1, -1); } drip(c, 60, d < 0 ? hh * .52 : hh * .44, seed, t); c.fillStyle = 'rgba(50,6,10,.32)'; c.save(); c.translate(3, 5); c.fill(); c.restore(); c.fillStyle = round(c, g, .8); c.fill(); c.restore();
-          c.fillStyle = 'rgba(255,255,255,.72)'; c.beginPath(); c.ellipse(-26, hh * .4, 4.6, hh * .2, .05, 0, TAU); c.fill(); disc(c, -24, hh * .7, 3.4); c.fill();
-          c.fillStyle = 'rgba(30,4,10,.42)'; c.fillRect(-60, hh - 6, 120, 8); c.restore(); c.restore(); y += hh - 1;
-        }
-        // the lip: a fat, bright rolled rim
-        c.fillStyle = 'rgba(40,6,12,.4)'; rr(c, -46, 12, 92, 10, 5); c.fill(); c.fillStyle = lin(c, -50, 0, 50, 0, [0, rgba(mix(Lg, clay, .3))], [.25, '#fffaf0'], [.7, rgba(mix(Lg, clay, .12))], [1, rgba(mix(Lg, clay, .5))]); rr(c, -50, 0, 100, 17, 8.5); c.fill(); c.fillStyle = 'rgba(120,40,20,.28)'; rr(c, -46, 11, 92, 5, 2.5); c.fill();
-      });
+      walls(c, V, (gt, L, d) => { c.fillStyle = 'rgba(24,4,12,.3)'; c.fillRect(-30, 8, 86, L); wall(c, gt, L, d, V); });
       // steam, in soft fat puffs
       const st = clamp(V.hero.q / 500, 0, 1.4);
       V.trail.forEach((p, i) => { if (i % 2 || i < 2 || i > 30) return; c.fillStyle = `rgba(255,248,236,${Math.min(.8, (1 - i / 32) * .75 * (.4 + p.q / 420))})`; disc(c, p.sx + 8, p.y - 14 - i * 2.2, 7 + i * .95 + Math.sin(i * 2.1 + t * 3) * 1.5); c.fill(); });

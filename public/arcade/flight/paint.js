@@ -31,6 +31,9 @@ export function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r)
 export function trail(c, V, x0 = 0, sway = 0) { c.beginPath(); V.trail.forEach((p, i) => { const y = p.y + sway * Math.sin(V.t * 5 - i * .5) * Math.min(1, i / 10); i ? c.lineTo(p.sx, y) : c.moveTo(p.sx - x0, y); }); }
 // run f in the hero's frame: origin at its centre, tilted with its speed
 export function hero(c, V, f, tilt = 1) { c.save(); c.translate(V.X, V.hero.y); c.rotate(V.hero.a * tilt + V.hero.spin); f(); c.restore(); }
+// the window's rim: forty places round it, one filled for every piece carried, from the top. f(i, on, w, big) draws one, standing
+// on the rim with outward up and w units of room; every eighth is big, because it's worth a wall
+export function round(c, r, n, turn, f) { const z = clamp(r * TAU / 1200, .8, 1.7), w = r * TAU / 40 / z; for (let i = 0; i < 40; i++) { c.save(); c.rotate(turn + (i + .5) * TAU / 40); c.translate(0, -r); c.scale(z, z); f(i, i < n, w, i % 8 === 7); c.restore(); } }
 // a drawing made only of square dots of one ink: f(x, y) gives how dark each dot is, 0..1, or -1 for no paper there at all.
 // Keep w a multiple of 8 cells and neighbouring tiles meet without a join.
 const B8 = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];

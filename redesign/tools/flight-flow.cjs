@@ -45,18 +45,23 @@ let bad = 0; const ok = (c, s) => { console.log((c ? 'ok   ' : 'FAIL ') + s); if
     if (out) await p.screenshot({ path: `${out}/${how}-crash.png` });
     await p.evaluate(() => document.getElementById('gagain').click()); await p.waitForTimeout(500);
     ok(await dbg('d=>d.world') === 'notions' && await dbg('d=>d.level') === lv, `${how}: a retry stays in Notions`);
+    ok(await dbg('d=>(d.open[d.level]||[]).length') === broke && await dbg('d=>d.S.gates.filter(q=>!q.j&&q.broken).length') > 0, `${how}: the wall it broke is still down: "${await text('grbest')}"`);
     const w0 = await dbg('d=>d.level'); await go('arcade=flight'); ok(await dbg('d=>d.level') === w0, `${how}: a reload keeps your place`);
     if (how !== 'touch') {
       // the default arcade is as it was
       await p.goto(`${U}#playing`); await p.waitForTimeout(900); const e = await p.evaluate(() => ({ arc: !!window.arcade, how: document.getElementById('ghow').textContent })); ok(!e.arc && /gaps/.test(e.how), `${how}: the default arcade loads no world: "${e.how}"`);
     }
+    // the very first crash of a new game: it starts in Loom, at the start of the journey
+    await go('arcade=flight&fresh=1&world=loom'); await p.evaluate(() => document.getElementById('game').click()); await p.waitForTimeout(900); await down(); await up();
+    await p.waitForFunction(() => window.arcade.mode === 'dead', null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1200); const shown = await p.evaluate(() => document.getElementById('gover').classList.contains('on')); await p.evaluate(() => document.getElementById('gagain').click()); await p.waitForTimeout(500);
+    ok(shown && await mode() === 'ready', `${how}: a crash in the first world shows the end card, and Again works`);
     if (how === 'mouse') {
       // crossing a world opens the next one: fly on autopilot into the second world, then fall
       await go('arcade=flight&fresh=1&pilot=1&world=loom'); await p.evaluate(() => document.getElementById('game').click()); await p.waitForTimeout(1000); await p.keyboard.press('Space');
       await p.waitForFunction(() => window.arcade.world.debug.j >= 1 && window.arcade.mode === 'you', null, { timeout: 90000 }); await p.evaluate(() => { const i = setInterval(() => { const S = window.arcade.world.debug.S; S.tail = 0; S.gates.forEach(q => { q.gap = 2; }); if (window.arcade.mode === 'dead') clearInterval(i); }, 8); }); await p.waitForFunction(() => window.arcade.mode === 'dead', null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(1300);
       ok(await mode() === 'dead', 'crossed into the second world, then fell'); await p.evaluate(() => document.getElementById('gagain').click()); await p.waitForTimeout(500);
       ok(await dbg('d=>d.world') === 'notions', `a retry now starts there: ${await dbg('d=>d.world')}`); await go('arcade=flight&world=loom'); await p.evaluate(() => document.getElementById('game').click()); await p.waitForTimeout(900);
-      ok(/✓ Cross it/.test(await text('grbest')), `the first world's goal is kept: "${await text('grbest')}"`);
+ok(await dbg('d=>d.S.gates[0].seed') === await (async () => { await p.evaluate(() => document.getElementById('gexit').click()); await p.waitForTimeout(800); return dbg('d=>d.S.gates[0].seed'); })(), 'the course is the same every try');
     }
     ok(!errs.length, `${how}: no page errors ${errs.join(' | ')}`); await cx.close();
   }

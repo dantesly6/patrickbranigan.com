@@ -2,9 +2,11 @@
 // a phone and a desktop fly the same course. A run is { seed, taps: [tick, ...], ups: [tick, ...] } and replays exactly.
 // Only + - * / and integer hashing are used here (no Math.sin, no Math.random), so a replay matches across browsers.
 //
-// The loop: pieces hang along the course, the best ones close to the walls. What you catch trails behind you. Hold the
-// button and you let go of all of it: you fly straight and break every wall you meet, COST pieces a wall. The first is
-// worth 1, then 4, 9, 16, 25. Crash and what you carried is lost. So there's always a choice: spend it, or carry more.
+// The loop: pieces hang along the course, the best ones close to the walls. What you catch trails behind you, and every COST
+// of them is one more on the multiplier: carry 24 and a gap is worth 4. Hold the button and you let go of all of it: you fly
+// straight and break a wall for every COST, the first worth 1, then 2, 3, 4, 5, times the multiplier you let go with.
+// A world's course never changes between tries, and a wall you break stays broken, with a wall's worth of pieces where it
+// stood. Crash and what you carried is lost. So carrying is for score, breaking is for getting through.
 import { rng } from '../kit.js';
 
 export const HZ = 120, DT = 1 / HZ, H = 1000, R = 20, HW = 36, SPACE = 480, SPEED = 300;
@@ -43,11 +45,12 @@ export const HOLD = 20, CLEAR = 270, SAFE = 36;   // ticks of holding that start
 export const FLOOR = 940, PULL = 760, LAMP = 190; // where a rolling hero's ground is; how hard a lamp pulls, and from how far
 const ARCH = [16, -28, 16], REST_Y = [0, -46, -64, -46, 0, 40, 40, 0];
 
-// worlds(j) gives { rig, flip, beat, play, level } for the j-th world of this run. play is the world's own rule:
+// worlds(j) gives { rig, flip, beat, play, level, seed, open } for the j-th world of this run. seed fixes that world's course;
+// open lists the walls already broken there. play is the world's own rule:
 //   lamp: a light hangs before each gap and pulls the hero toward it
 //   roll: the tops of the walls, and the ground, are safe to land on, bounce off and roll along
 export function makeSim({ seed, worlds }) {
-  const r = rng(seed), gates = [], bits = [], rigs = [], slots = new Map(), kinds = [];
+  let r = null; const gates = [], bits = [], rigs = [], slots = new Map(), kinds = [];
   let made = 0, prev = 500, down = 0, held = false, safe = 0;
   const kind = j => kinds[j] || (kinds[j] = worlds(j));
   const rig = j => rigs[j] || (rigs[j] = { ...RIGS[kind(j).rig], s: kind(j).flip ? -1 : 1 });
@@ -64,17 +67,20 @@ export function makeSim({ seed, worlds }) {
   function grow(x) {
     while (!gates.length || gates[gates.length - 1].x < x + 2600) {
       const n = made++, j = Math.floor(n / GATES), i = n % GATES, K = kind(j), roll = K.play === 'roll', from = i ? prev : 500;
+      if (!i) r = rng(K.seed || seed + j * 7919);
       const lo = roll ? 400 : 290, hi = roll ? 680 : 710, want = lo + r() * (hi - lo), d = want - from, gy = from + (d > 250 ? 250 : d < -250 ? -250 : d); prev = gy;
       // each world opens wide and closes in, and the whole journey tightens slowly
       const lvl = K.level || 0, gap = 366 - 5 * i - (lvl > 10 ? 40 : lvl * 4), hw = roll ? 44 + Math.floor(r() * 4) * 18 : HW;
-      const gt = { n, j, i, x: X0 + (j * PER + i) * SPACE, gy, gap, hw, beat: !!K.beat, phase: Math.floor(r() * 4), seed: Math.floor(r() * 1e9), passed: false, broken: false, lamp: null };
+      const gt = { n, j, i, x: X0 + (j * PER + i) * SPACE, gy, gap, hw, beat: !!K.beat, phase: Math.floor(r() * 4), seed: Math.floor(r() * 1e9), passed: false, broken: !!(K.open && K.open.includes(i)), lamp: null }; gt.open = gt.broken;
       gates.push(gt); slots.set(j * PER + i, gt);
       const side = r() < (roll ? .25 : .5) ? -1 : 1, up = r() < .5 ? -1 : 1, add = (x, y, own) => bits.push({ x, y, gt: own ? gt : null, got: false, gone: false, n: bits.n = (bits.n || 0) + 1 });
       if (K.play === 'lamp') { let y = (from + gy) / 2 + up * 120; y = y < 180 ? 180 : y > 820 ? 820 : y; gt.lamp = { x: gt.x - 240, y }; }
       // three on the way: under the lamp, or over a small hop
       for (let q = 0; q < 3; q++) { const x = gt.x - 240 + (q - 1) * 66; add(x, gt.lamp ? gt.lamp.y - up * (q === 1 ? 60 : 44) : from + (gy - from) * (x - gt.x + SPACE) / SPACE + ARCH[q]); }
       // three in the gap, close to one wall: the brave line
-      for (let q = -1; q <= 1; q++) add(gt.x + q * (hw * .8 > 34 ? hw * .8 : 34), side * (gap / 2 - (roll && side > 0 ? 26 : 50)), true);
+      if (!gt.open) for (let q = -1; q <= 1; q++) add(gt.x + q * (hw * .8 > 34 ? hw * .8 : 34), side * (gap / 2 - (roll && side > 0 ? 26 : 50)), true);
+      // where a wall used to be, five in an easy arc: with the three before it, what the wall cost you
+      else for (let q = 0; q < 5; q++) add(gt.x - 84 + q * 54, gy + 34 - 17 * q * (4 - q));
       // and a run of them through the open space at the end of a world
       if (i === GATES - 1) for (let q = 0; q < 8; q++) add(gt.x + 170 + q * 110, gy + (500 - gy) * q / 7 + REST_Y[q]);
     }
@@ -119,29 +125,34 @@ export function makeSim({ seed, worlds }) {
   }
   const S = {
     tick: 0, x: 0, y: rig(0).s < 0 ? 550 : 450, vy: 0, q: 0, ground: false, dead: false, score: 0, hash: 2166136261, taps: [], ups: [], gates, bits, bitY, handling, seed,
-    tail: 0, chain: 0, bestChain: 0, bestBreak: 0, caught: 0, missed: 0, burst: null,
+    tail: 0, get mult() { return 1 + Math.floor(S.tail / COST); }, chain: 0, bestChain: 0, bestBreak: 0, caught: 0, missed: 0, burst: null,
     get world() { return worldAt(S.x); },
     // tap: the button went down on this tick. hold: it is down now
     step(tap, hold = false) {
       if (tap) { S.taps.push(S.tick); down = S.tick; held = true; }
       if (held && !hold) { held = false; S.ups.push(S.tick); }
-      const ev = { pass: 0, hit: false, got: 0, miss: 0, land: 0, start: false, end: null, smash: [] };
-      const smash = (gt, k, pts) => { gt.broken = gt.passed = true; S.score += pts; ev.pass += pts; ev.smash.push({ gt, k, pts }); };
-      if (!S.burst && held && S.tail >= COST && S.tick - down >= HOLD) { S.burst = { k: 0, pts: 0 }; S.vy = S.q = 0; S.ground = false; ev.start = true; }
+      const ev = { pass: 0, gap: 0, hit: false, got: 0, miss: 0, land: 0, start: false, end: null, smash: [] };
+      const cross = (gt, m) => { gt.passed = true; ev.pass += m; ev.gap = m; S.score += m; }, smash = (gt, k, pts) => { gt.broken = gt.passed = true; S.score += pts; ev.pass += pts; ev.smash.push({ gt, k, pts }); };
+      if (!S.burst && held && S.tail >= COST && S.tick - down >= HOLD) { S.burst = { k: 0, pts: 0, m: S.mult }; S.vy = S.q = 0; S.ground = false; ev.start = true; }
       if (S.burst) {
         const b = S.burst, dx = SPEED * (1.7 + .14 * b.k) * DT; S.x += dx; S.tick++;
         if (S.y < 140) S.y += 1.5; else if (S.y > 860) S.y -= 1.5;
-        const gt = gates.find(q => !q.passed && q.x + q.hw > S.x - R);
-        if (gt && gt.x - gt.hw < S.x + R) { b.k++; b.pts += b.k * b.k; S.tail = S.tail < COST ? 0 : S.tail - COST; smash(gt, b.k, b.k * b.k); if (b.k > S.bestBreak) S.bestBreak = b.k; }
-        const next = gates.find(q => !q.passed && q.x + q.hw > S.x - R);
-        // it never drops you in front of a wall: it ends in the open space behind the last one it paid for
-        if (b.k && (!held || S.tail < COST) && next.x - next.hw - S.x > CLEAR) { ev.end = { k: b.k, pts: b.pts }; S.burst = null; safe = S.tick + SAFE; const p = handling(S.x); S.vy = -p.J * .45 * p.s; }
+        for (const gt of gates) {
+          if (gt.x - gt.hw >= S.x + R) break; if (gt.passed) continue;
+          if (gt.broken) { if (gt.x < S.x) cross(gt, b.m); continue; }
+          if (S.tail < COST) continue;
+          b.k++; b.pts += b.k * b.m; S.tail -= COST; smash(gt, b.k, b.k * b.m); if (b.k > S.bestBreak) S.bestBreak = b.k;
+        }
+        // it never drops you in front of a wall: it ends in the open space behind the last one it paid for. Let go before
+        // you've met one and it costs nothing, so what you carry is also a way to race through what you've cleared
+        const next = gates.find(q => !q.broken && !q.passed);
+        if ((!held || S.tail < COST) && (!next || next.x - next.hw - S.x > CLEAR)) { ev.end = { k: b.k, pts: b.pts }; S.burst = null; safe = S.tick + SAFE; const p = handling(S.x); S.vy = -p.J * .45 * p.s; }
       } else ev.land = advance(S, tap);
       grow(S.x);
       if (!S.burst) {
         const at = touching(S);
         if (at && S.tick < safe) { if (at !== true) smash(at, 1, 1); } else if (at) ev.hit = true;
-        for (const gt of gates) { if (gt.x + gt.hw >= S.x - R) break; if (!gt.passed) { gt.passed = true; ev.pass++; S.score++; } }
+        for (const gt of gates) { if (gt.x + gt.hw >= S.x - R) break; if (!gt.passed) cross(gt, S.mult); }
       }
       for (const bt of bits) {
         const dx = bt.x - S.x; if (dx > PICK) break; if (bt.got || bt.gone) continue; const dy = bitY(bt) - S.y;
@@ -163,7 +174,7 @@ export function makeSim({ seed, worlds }) {
           let ok = true;
           for (let i = 0; i < D; i++) { advance(o, tap && !i); if (i % 4 === 3 && touching(o, 6)) { ok = false; break; } }
           if (!ok) continue;
-          const gt = gates.find(q => q.x + q.hw + R > o.x), aim = gt && gt.x - o.x < SPACE ? centre(gt, o.tick) : 500, d = o.y - aim;
+          const gt = gates.find(q => !q.broken && q.x + q.hw + R > o.x), aim = gt && gt.x - o.x < SPACE ? centre(gt, o.tick) : 500, d = o.y - aim;
           o.c += (d < 0 ? -d : d) * .03 * (gt && gt.x - o.x < 130 ? 2 : 1);
           for (const q of near) if (q.x > b.x && q.x <= o.x) { const e = o.y - (q.gt ? centre(q.gt, o.tick) + q.y : q.y); if (e < 40 && e > -40) o.c -= 34; }
           next.push(o);
@@ -180,7 +191,7 @@ export function makeSim({ seed, worlds }) {
     pilot(goal = 24) {
       if (S.burst) return { tap: false, hold: true };
       if (held && S.tick - down <= HOLD) return { tap: false, hold: S.tail >= goal };
-      const gt = gates.find(q => !q.passed), d = gt ? gt.x - gt.hw - S.x : 0;
+      const gt = gates.find(q => !q.passed && !q.broken), d = gt ? gt.x - gt.hw - S.x : 0;
       if (S.tail >= goal && d > 130 && d < 300 && S.y > 260 && S.y < 740) return { tap: true, hold: true };
       return { tap: S.tick % 8 === 0 && S.plan(), hold: false };
     },

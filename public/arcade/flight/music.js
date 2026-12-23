@@ -51,7 +51,8 @@ export function band() {
     smash(k) { if (!S.on) return; const ch = CH[Math.floor(i / 16) % 4], u = Math.pow(2, (k - 1) / 6); S.tone({ f: 170, f1: 36, a: .001, d: .34, g: .7 }); S.hiss({ type: 'lowpass', f: 5200, f1: 300, a: .001, d: .34, g: .42 }); [0, 2, 4].forEach(q => S.tone({ type: 'sawtooth', f: ch[q] * u, a: .003, d: .42, g: .07, to: verb })); S.tone({ type: 'square', f: ch[4] * 2 * u, a: .002, d: .2, g: .05, to: echo }); },
     settle() { if (!S.on) return; const ch = CH[Math.floor(i / 16) % 4]; ch.forEach((f, j) => S.tone({ f: f * 2, a: .01, d: .9, g: .06, at: S.ctx.currentTime + j * .03, to: verb })); },
     gold() { if (!S.on) return; const ch = CH[Math.floor(i / 16) % 4]; [0, 2, 4, 3, 4].forEach((q, j) => S.tone({ type: 'triangle', f: ch[q] * 4, a: .002, d: .4, g: .1, at: S.ctx.currentTime + j * .075, to: echo })); },
-    gap() { if (!S.on) return; const ch = CH[Math.floor(i / 16) % 4]; S.tone({ f: ch[4] * 4, a: .002, d: .3, g: .07, to: echo }); },
+    // a gap rings one note for each time it's multiplied
+    gap(m = 1) { if (!S.on) return; const ch = CH[Math.floor(i / 16) % 4]; for (let q = 0; q < m; q++) S.tone({ f: ch[(4 + q) % 5] * (q ? 8 : 4), a: .002, d: .3, g: .07 / (1 + q * .25), at: S.ctx.currentTime + q * .035, to: echo }); },
     clock() { S.on && S.hiss({ type: 'bandpass', f: 3400, q: 9, a: .001, d: .03, g: .3 }); },
     seam() { if (!S.on) return; S.hiss({ type: 'bandpass', f: 300, f1: 4200, q: .8, a: .5, d: .9, g: .1, to: verb }); },
     hit() { if (!S.on) return; S.tone({ f: 120, f1: 38, d: .4, g: .6 }); S.hiss({ type: 'lowpass', f: 2200, f1: 200, a: .001, d: .3, g: .35 }); },
